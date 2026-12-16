@@ -2,7 +2,7 @@
 
 <picture><img width="100%" src="stats.svg" alt="Contributions this year, public pull requests, merged pull requests and projects."></picture>
 
-<picture><img width="100%" src="artwork/terminal.svg" alt="Thrishal Shetty · Web developer and open source contributor · Web interfaces, automation and technical writing"></picture>
+<picture><img width="100%" src="https://raw.githubusercontent.com/shettythrishal328-dev/shettythrishal328-dev/refs/heads/main/artwork/terminal.svg?v=stack1" alt="Thrishal Shetty · Web developer and open source contributor · Full-stack development, systems and open source"></picture>
 
 <picture><img width="100%" src="https://raw.githubusercontent.com/shettythrishal328-dev/shettythrishal328-dev/refs/heads/main/artwork/record.svg?v=3" alt="Smart India Hackathon 2025 finalist. Volcano contributor. Grew my YouTube channel to 15K subscribers."></picture>
 
@@ -23,9 +23,11 @@ Hover over a white dot for its daily count. Tap to open that day in the [interac
 
 <picture><img width="100%" src="artwork/activity.svg" alt="Public activity · Last seven days, active streak, active days over the last year and latest merge"></picture>
 
-<picture><img width="100%" src="artwork/skills.svg" alt="03 Skills in practice"></picture>
+<picture><img width="100%" src="https://raw.githubusercontent.com/shettythrishal328-dev/shettythrishal328-dev/refs/heads/main/artwork/skills.svg?v=stack1" alt="03 Tech Stack"></picture>
 
-<picture><img width="100%" src="artwork/tools.svg" alt="Python, GraphQL, Git, SVG, GitHub Actions, HTML and CSS"></picture>
+<picture><source media="(max-width: 720px)" srcset="https://raw.githubusercontent.com/shettythrishal328-dev/shettythrishal328-dev/refs/heads/main/artwork/stack-mobile.svg"><img width="100%" src="artwork/stack.svg" alt="Languages: C/C++, JavaScript, TypeScript, SQL. Backend &amp; Systems: Node.js, Express.js. Frontend: React.js, Next.js. Databases: MongoDB, PostgreSQL."></picture>
+
+<picture><img width="100%" src="https://raw.githubusercontent.com/shettythrishal328-dev/shettythrishal328-dev/refs/heads/main/artwork/tools.svg?v=stack1" alt="Python, GraphQL, Git, GitLab, SVG, GitHub Actions, HTML and CSS"></picture>
 
 <p><a href="https://github.com/volcano-sh/volcano/pull/5341"><img width="49.6%" src="artwork/volcano.svg" alt="Volcano · Getting started guide · Merged PR 5341"></a> <a href="https://shettythrishal328-dev.github.io/shettythrishal328-dev/"><img width="49.6%" src="artwork/signal-card.svg" alt="Signal · Explore the interactive GitHub contribution calendar"></a></p>
 
