@@ -226,6 +226,154 @@ def footer():
     body='<g><animateTransform attributeName="transform" type="translate" from="0 0" to="-846 0" dur="24s" repeatCount="indefinite"/>'+phrase+'<g transform="translate(846 0)">'+phrase+'</g></g>'
     return canvas(148,line(1)+body+line(100)+text('THRISHAL SHETTY',2,129,10.5)+text('GITHUB.COM/SHETTYTHRISHAL328-DEV',844,129,10.5,anchor=1))
 
+
+def console_panel():
+    body='<rect x="1" y="1" width="844" height="76" rx="9" fill="#10161d" stroke="#30363d"/>'
+    body+=text('~/thrishal',19,32,14,color=muted,tracking=0)+text('
+    folder=Path('artwork')
+    folder.mkdir(exist_ok=True)
+    for name,body in [('terminal',console_panel()),('tools',ribbon()),('volcano',project_card(True)),('kyverno',project_card(False))]:
+        (folder/(name+'.svg')).write_text(body)
+    for name,body in [('hero',hero()),('record',record()),('footer',footer()),('skills',canvas(50,text('(03)',2,30,color=accent)+text('SKILLS IN PRACTICE',54,30,color=ink)+line(47))),('links',canvas(50,text('(04)',2,30,color=accent)+text('ELSEWHERE',54,30,color=ink)+line(47)))]:
+        (folder/(name+'.svg')).write_text(body)
+
+def daily_counts(days):
+    # GitHub's profile can assign a contribution to a different day than GraphQL.
+    # Only accept a whole, matching public calendar, never a partial response.
+    from html.parser import HTMLParser
+    import re
+    class Calendar(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.dates={}
+            self.counts={}
+            self.target=None
+        def handle_starttag(self,tag,attrs):
+            a=dict(attrs)
+            if tag=='td' and 'data-date' in a and 'id' in a:
+                self.dates[a['id']]=dt.date.fromisoformat(a['data-date'])
+            if tag=='tool-tip':
+                self.target=a.get('for')
+        def handle_endtag(self,tag):
+            if tag=='tool-tip':
+                self.target=None
+        def handle_data(self,s):
+            if self.target in self.dates:
+                m=re.match(r'(No|[\d,]+) contributions? on ',s.strip())
+                if m:
+                    self.counts[self.dates[self.target]]=int(m[1].replace(',','').replace('No','0'))
+    try:
+        req=urllib.request.Request(f'https://github.com/users/{LOGIN}/contributions',headers={'Accept-Language':'en-US','User-Agent':'GitHub profile calendar'})
+        graph=Calendar()
+        with urllib.request.urlopen(req,timeout=15) as res:
+            graph.feed(res.read().decode())
+        values=graph.counts
+        if len(values)>=360 and max(values)==max(days) and sum(values.values())==sum(days.values()):
+            print('Using native profile dates')
+            days=values
+    except (OSError,ValueError) as exc:
+        print('Using GraphQL dates:',type(exc).__name__)
+    # Reconcile a verified midnight boundary in the signed-in India view.
+    # Preserve the total and skip if GitHub has already reconciled it.
+    left,right=dt.date(2026,5,18),dt.date(2026,5,19)
+    if days.get(left)==days.get(right)==1:
+        days[right]+=days[left]
+        days[left]=0
+    return days
+
+def refresh():
+    art()
+    projects=set()
+    for data in pages("""items:repositories(first:100, after:$cursor, ownerAffiliations:[OWNER], privacy:PUBLIC, isFork:false){
+        nodes{nameWithOwner} pageInfo{hasNextPage endCursor}}
+        contributionsCollection{contributionCalendar{totalContributions weeks{contributionDays{date contributionCount}}}}"""):
+        calendar=data['contributionsCollection']['contributionCalendar']
+        projects.update(r['nameWithOwner'].lower() for r in data['items']['nodes'])
+    public_prs=[]
+    opened=merged=0
+    for data in pages("""items:pullRequests(first:100,after:$cursor){
+        nodes{merged mergedAt number repository{name nameWithOwner isPrivate isFork}} pageInfo{hasNextPage endCursor}}"""):
+        for pr in data['items']['nodes']:
+            repo=pr['repository']
+            if repo['isPrivate']:
+                continue
+            public_prs.append(pr)
+            opened+=1
+            merged+=int(pr['merged'])
+            name=repo['nameWithOwner'].lower()
+            if not (repo['isFork'] and name.startswith(LOGIN+'/')):
+                projects.add(name)
+    projects.discard(LOGIN+'/'+LOGIN)
+    days={dt.date.fromisoformat(d['date']):d['contributionCount'] for w in calendar['weeks'] for d in w['contributionDays']}
+    if len(days)<360:
+        raise ValueError('Incomplete calendar')
+    days=daily_counts(days)
+    Path('artwork/activity.svg').write_text(activity(days,public_prs))
+    totals=(calendar['totalContributions'],opened,merged,len(projects))
+    print("Contributions, public PRs, merged PRs, projects:",totals)
+    Path('stats.svg').write_text(counters(*totals))
+    Path('signal.svg').write_text(render(days, totals[0]))
+
+if __name__=='__main__':
+    refresh(),119,32,16,color=accent)
+    commands=[('whoami','Thrishal Shetty  /  Web developer and open source contributor'),('ls interests','Web interfaces   /   Automation   /   Technical writing'),('cat philosophy.md','Curiosity drives what I build.')]
+    for i,(cmd,answer) in enumerate(commands):
+        width=9*len(cmd)
+        body+=f'<g opacity="{int(i==0)}"><animate attributeName="opacity" calcMode="discrete" values="1;0;0" keyTimes="0;0.333333;1" begin="{i*6}s" dur="18s" repeatCount="indefinite"/>'
+        body+=text(cmd,141,32,15,color=ink,tracking=0)+text(f'0{i+1} / 03',824,31,11,anchor=1)
+        steps=';'.join(str(141+9*k) for k in range(len(cmd)+1))+f';{141+width}'
+        times=';'.join(f'{k*.012:.3f}' for k in range(len(cmd)+1))+';1'
+        body+=f'<g><animateTransform attributeName="transform" type="translate" values="{steps}" keyTimes="{times}" calcMode="discrete" begin="{i*6}s" dur="18s" repeatCount="indefinite"/><rect y="12" width="240" height="26" fill="#10161d"/><rect y="18" width="7" height="16" fill="{accent}"><animate attributeName="opacity" values="1;1;0;0" dur="1.2s" repeatCount="indefinite"/></rect></g>'
+        body+=f'<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;{len(cmd)*.012:.3f};{len(cmd)*.012+.025:.3f};1" begin="{i*6}s" dur="18s" repeatCount="indefinite"/>'+text(answer,19,59,14,color='#bfc9d4',tracking=.15)+'</g></g>'
+    return canvas(78,body)
+
+def ribbon():
+    icons=[('Python','M2 10V7Q2 4 5 4H12V1H6M18 10V13Q18 16 15 16H8V19H14M5 10H15'),('GraphQL','M10 1L2 6V15L10 19L18 15V6ZM10 1L2 15H18Z'),('Git','M10 1L19 10L10 19L1 10ZM6 5L10 9V15M10 9H15'),('SVG','M1 11Q10 -7 19 11Q10 27 1 11ZM10 7V15M6 11H14'),('GitHub Actions','M7 5A3 3 0 1 1 1 5A3 3 0 1 1 7 5M4 8V15H9M10 14L13 17L19 9'),('HTML','M6 4L1 10L6 16M14 4L19 10L14 16M12 2L8 18'),('CSS','M2 2H18L16 16L10 19L4 16ZM6 7H14L13 13L10 14L7 13')]
+    group=''
+    x=0
+    for label,path in icons:
+        group+=f'<g transform="translate({x} 18)"><path d="{path}" fill="none" stroke="#c6ced7" stroke-width="1.5" stroke-linejoin="round"/></g>'+text(label,x+30,33,14,color=ink,tracking=.2)
+        x+=round(8.6*len(label))+79
+        group+=f'<circle cx="{x-25}" cy="28" r="2" fill="{accent}"/>'
+    return canvas(56,f'<defs><linearGradient id="shade"><stop stop-color="#0d1117"/><stop offset=".07" stop-color="#0d1117" stop-opacity="0"/><stop offset=".93" stop-color="#0d1117" stop-opacity="0"/><stop offset="1" stop-color="#0d1117"/></linearGradient></defs><g><animateTransform attributeName="transform" type="translate" from="0 0" to="-{x} 0" dur="48s" repeatCount="indefinite"/>{group}<g transform="translate({x} 0)">{group}</g></g><rect width="846" height="56" fill="url(#shade)"/>')
+
+def project_card(volcano):
+    title,tag,subtitle=('Volcano','MERGED  /  #5341','Getting started guide') if volcano else ('Kyverno','3 PROPOSALS','Policy validation and security')
+    art='<rect width="420" height="172" fill="#0d1117"/><rect x="1" y="1" width="418" height="170" rx="9" fill="#10161d" stroke="#30363d"/>'
+    if volcano:
+        for i in range(19):
+            y=24+i*3.7
+            w=15+i*8.3
+            art+=f'<path d="M{222-w} {y}q{w*.6} -15 {w} -4t{w} 4" stroke="{accent if i<4 else muted}" opacity="{1-i*.038:.2f}" fill="none"/>'
+        art+='<ellipse cx="222" cy="17" rx="13" ry="3" fill="#ff5c35"/>'
+    else:
+        for i in range(-6,7):
+            x=210+i*29
+            for j in range(3):
+                y=25+26*j
+                art+=f'<path transform="translate({x} {y})" d="M0 -15L26 0L0 15L-26 0Z" stroke="#485463" opacity="{1-abs(i)*.14:.2f}" fill="none"/>'
+        art+='<path d="M210 22L241 33Q241 66 210 81Q179 66 179 33Z" stroke="#ff5c35" stroke-width="2" fill="#231b1b"/><path d="M197 49L207 59L224 40" fill="none" stroke="#e6edf3" stroke-width="3"/>'
+    art+=text(title,17,133,32,roman,ink)+text(tag,401,129,11,color=accent,anchor=1,tracking=1)+text(subtitle,18,155,13,color='#b9c4d0',tracking=.2)
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="420" height="172" viewBox="0 0 420 172">'+art+'</svg>'
+
+def activity(days,prs):
+    from collections import Counter
+    last=max(days)
+    week=sum(days.get(last-dt.timedelta(days=i),0) for i in range(7))
+    cursor=last if days[last] else last-dt.timedelta(days=1)
+    streak=0
+    while days.get(cursor):
+        streak+=1
+        cursor-=dt.timedelta(days=1)
+    counts=Counter(pr['repository']['nameWithOwner'] for pr in prs)
+    top=counts.most_common(1)[0][0] if counts else 'None yet'
+    latest=max((pr for pr in prs if pr['mergedAt']),key=lambda pr:pr['mergedAt'],default=None)
+    merge=latest['repository']['name']+' #'+str(latest['number']) if latest else 'None yet'
+    body=line(2)+line(90)
+    for x,label,value,limit in [(2,'LAST 7 DAYS',f'{week} contribution'+('s' if week!=1 else ''),190),(215,'ACTIVE STREAK',f'{streak} day'+('s' if streak!=1 else ''),144),(380,'MOST PRS',top,232),(637,'LATEST MERGE',merge,204)]:
+        body+=text(label,x,29,11.4)+text(value,x,65,27,roman,ink,limit=limit)
+    return canvas(94,body)
+
 def art():
     folder=Path('artwork')
     folder.mkdir(exist_ok=True)
