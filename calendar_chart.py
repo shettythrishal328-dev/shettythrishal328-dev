@@ -8,12 +8,11 @@ def render(days, total):
     first-=dt.timedelta(days=(first.weekday()+1)%7)
     import math
     peak = max(3, max(days.values()))
-    parts=['<svg xmlns="http://www.w3.org/2000/svg" width="846" height="226" viewBox="0 0 846 226"><rect width="846" height="226" fill="#0d1117"/><g font-family="monospace" font-size="14" letter-spacing="1.5" fill="#a1abb7">',
-    f'<text x="3" y="33" fill="#ff693e">(02)</text><text x="58" y="33" fill="#e6edf3">SIGNAL</text><text x="843" y="33" text-anchor="end">{total} CONTRIBUTIONS · LAST 12 MONTHS</text><path d="M2 51H844" stroke="#30363d"/>']
+    parts=[text('(02)',2,24,color=accent),text('SIGNAL',54,24,color=ink),text(f'{total:,} CONTRIBUTIONS  ·  LAST 12 MONTHS',844,24,anchor=1),line(40)]
     for i in range((last-first).days+1):
         day=first+dt.timedelta(days=i)
         x=8+830*(i//7)/((last-first).days//7)
-        y=81+16*(i%7)
+        y=71+16*(i%7)
         v=days.get(day,0)
         # Counts set the resting size. A diagonal crest passes over each week.
         color = '#e6edf3' if v else '#242b34'
@@ -30,8 +29,8 @@ def render(days, total):
                      f'<animate attributeName="fill" values="{color};{trail};{color};{color}" {timing}/>'
                      f'<animate attributeName="r" values="{values}" {timing}/></circle>')
         if day.day==1 and x<817:
-            parts.append(f'<text x="{x:.1f}" y="208" font-size="12">{day:%b}</text>')
-    return ''.join(parts)+'</g></svg>'
+            parts.append(text(day.strftime('%b').upper(),x,197,10.2))
+    return canvas(212,''.join(parts))
 
 LOGIN = "shettythrishal328-dev"
 
@@ -57,14 +56,105 @@ def pages(field):
             return
         after = page['endCursor']
 
+import io, math, re
+from fontTools.ttLib import TTFont
+from fontTools.pens.svgPathPen import SVGPathPen
+from fontTools.varLib.instancer import instantiateVariableFont
+
+def face(path):
+    url='https://raw.githubusercontent.com/google/fonts/main/ofl/'+path
+    with urllib.request.urlopen(url,timeout=30) as response:
+        font=TTFont(io.BytesIO(response.read()))
+    if 'fvar' in font:
+        font=instantiateVariableFont(font,{'wght':400})
+    return font.getGlyphSet(),font.getBestCmap(),font['head'].unitsPerEm
+
+mono=face('jetbrainsmono/JetBrainsMono%5Bwght%5D.ttf')
+roman=face('instrumentserif/InstrumentSerif-Regular.ttf')
+italic=face('instrumentserif/InstrumentSerif-Italic.ttf')
+ink='#e6edf3'
+muted='#8b949e'
+accent='#ff5c35'
+
+def text(s,x,y,size=11.85,style=mono,color=muted,tracking=None,anchor=0,limit=845):
+    glyphs,cmap,em=style
+    scale=size/em
+    if tracking is None: tracking=1.86 if style is mono else 0
+    advance=0
+    shapes=[]
+    for ch in s:
+        g=glyphs[cmap[ord(ch)]]
+        pen=SVGPathPen(glyphs)
+        g.draw(pen)
+        shapes.append(f'<path transform="translate({advance:.2f} 0)" d="{pen.getCommands()}"/>')
+        advance+=g.width+tracking/scale
+    width=advance*scale-tracking
+    k=min(1,limit/width)
+    return f'<g fill="{color}" transform="translate({x-anchor*width*k:.2f} {y}) scale({scale*k:.8f} {-scale:.8f})">'+''.join(shapes)+'</g>'
+
+def canvas(h,body):
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="846" height="{h}" viewBox="0 0 846 {h}"><rect width="846" height="{h}" fill="#0d1117"/>{body}</svg>'
+
+def line(y):return f'<path d="M0 {y}H846" stroke="#30363d"/>'
+
 def counters(total, opened, merged, projects):
-    out = ['<svg xmlns="http://www.w3.org/2000/svg" width="846" height="99" viewBox="0 0 846 99"><rect width="846" height="99" fill="#0d1117"/>']
-    for x,label,value in [(3,'CONTRIBUTIONS · 1Y',total),(235,'PUBLIC PRs',opened),(435,'MERGED PRs',merged),(640,'PROJECTS',projects)]:
-        out.append(f'<text x="{x}" y="22" font-family="monospace" font-size="14" letter-spacing="1.4" fill="#a1abb7">{label}</text>')
-        out.append(f'<text x="{x}" y="73" font-family="Georgia,serif" font-size="42" fill="#e6edf3">{value:,}</text>')
-    return ''.join(out)+'</svg>'
+    body=''
+    for x,label,value in [(2,'CONTRIBUTIONS · 1Y',total),(231,'PUBLIC PRS',opened),(440,'MERGED PRS',merged),(652,'PROJECTS',projects)]:
+        body+=text(label,x,23)+text(f'{value:,}',x,68,42,roman,ink)
+    return canvas(88,body)
+
+def hero():
+    body=text('OPEN SOURCE',2,22)+text('BUILDING IN PUBLIC',844,22,anchor=1)+line(40)
+    body+='<circle cx="670" cy="18" r="3.5" fill="#ff5c35"><animate attributeName="opacity" values="1;.3;1" dur="3s" repeatCount="indefinite"/></circle>'
+    body+=text('Thrishal',3,180,151,roman,ink,limit=500)+text('Shetty',3,303,144,italic,ink,limit=475)
+    body+=text('Curiosity drives what I build.',3,365,29,italic)+text('20.59° N  78.96° E  INDIA',688,365,10.7,anchor=.5)+line(397)
+    body+='<circle cx="688" cy="200" r="132" fill="none" stroke="#30363d"/>'
+    def orbit(lat,lon,marker=False):
+        frames=[]
+        for j in range(49):
+            a=lon+math.tau*j/48
+            x=math.cos(lat)*math.sin(a)
+            z=math.cos(lat)*math.cos(a)
+            y=math.sin(lat)
+            depth=z*.986+y*.167
+            frames.append((688+131*x,200-131*(y*.986-z*.167),max(0,depth)**.72,1.1+max(0,depth)*1.1))
+        fill=accent if marker else ink
+        col=f'<circle fill="{fill}" r="3">'
+        for attr,vals in zip(('cx','cy','opacity','r'),zip(*frames)):
+            if marker and attr=='r':continue
+            vals=';'.join(f'{v:.2f}' for v in vals)
+            col+=f'<animate attributeName="{attr}" dur="12s" repeatCount="indefinite" values="{vals}"/>'
+        if marker:col+='<animate attributeName="r" values="2;5;2" dur="2s" repeatCount="indefinite"/>'
+        return col+'</circle>'
+    for i in range(-8,9):
+        lat=i*math.pi/17
+        count=round(34*math.cos(lat))
+        for j in range(count):body+=orbit(lat,math.tau*(j+i*.23)/count)
+    return canvas(400,body+orbit(.359,.59,True))
+
+def record():
+    body=text('(01)',2,27,color=accent)+text('RECORD',54,27,color=ink)+text('2025 — NOW',844,27,anchor=1)+line(43)
+    rows=[('Finalist','Smart India Hackathon','2025','Reached the national finals with my team.',148),('Contributor','Volcano','MERGED','Revised the getting started guide in PR #5341.',190),('Documentation','Kyverno','3 PROPOSALS','Covered supply chain security, validation and troubleshooting.',226),('Creator','YouTube','VIDEO','Grew my channel to 15K subscribers.',148)]
+    for i,(title,org,tag,desc,x) in enumerate(rows):
+        y=88+i*92
+        body+=text(f'0{i+1}',2,y)+text(title,54,y,31,roman,ink,limit=x-64)+text(org,x,y,31,italic)+text(tag,844,y,anchor=1)
+        body+=text(desc,54,y+27,14,tracking=.1)+line(y+45)
+    return canvas(412,body)
+
+def footer():
+    phrase=text('Built in India',6,64,46,italic,ink)+text('Curiosity drives what I build.',289,64,46,italic,ink,limit=470)
+    phrase+='<circle cx="246" cy="51" r="6" fill="#ff5c35"/><circle cx="804" cy="51" r="6" fill="#ff5c35"/>'
+    body='<g><animateTransform attributeName="transform" type="translate" from="0 0" to="-846 0" dur="24s" repeatCount="indefinite"/>'+phrase+'<g transform="translate(846 0)">'+phrase+'</g></g>'
+    return canvas(148,line(1)+body+line(100)+text('THRISHAL SHETTY',2,129,10.5)+text('GITHUB.COM/SHETTYTHRISHAL328-DEV',844,129,10.5,anchor=1))
+
+def art():
+    folder=Path('artwork')
+    folder.mkdir(exist_ok=True)
+    for name,body in [('hero',hero()),('record',record()),('footer',footer()),('skills',canvas(50,text('(03)',2,30,color=accent)+text('SKILLS IN PRACTICE',54,30,color=ink)+line(47))),('links',canvas(50,text('(04)',2,30,color=accent)+text('ELSEWHERE',54,30,color=ink)+line(47)))]:
+        (folder/(name+'.svg')).write_text(body)
 
 def refresh():
+    art()
     projects=set()
     for data in pages("""items:repositories(first:100, after:$cursor, ownerAffiliations:[OWNER], privacy:PUBLIC, isFork:false){
         nodes{nameWithOwner} pageInfo{hasNextPage endCursor}}
