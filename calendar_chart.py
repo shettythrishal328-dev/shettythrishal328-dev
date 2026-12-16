@@ -2,11 +2,12 @@ import datetime as dt
 import os,json,urllib.request
 from pathlib import Path
 
-def render(days):
+def render(days, total):
     last=max(days)
     first=last-dt.timedelta(days=364)
     first-=dt.timedelta(days=(first.weekday()+1)%7)
-    total=sum(v for k,v in days.items() if first<=k<=last)
+    import math
+    peak = max(3, max(days.values()))
     parts=['<svg xmlns="http://www.w3.org/2000/svg" width="846" height="226" viewBox="0 0 846 226"><rect width="846" height="226" fill="#0d1117"/><g font-family="monospace" font-size="14" letter-spacing="1.5" fill="#a1abb7">',
     f'<text x="3" y="33" fill="#ff693e">(02)</text><text x="58" y="33" fill="#e6edf3">SIGNAL</text><text x="843" y="33" text-anchor="end">{total} CONTRIBUTIONS · LAST 12 MONTHS</text><path d="M2 51H844" stroke="#30363d"/>']
     for i in range((last-first).days+1):
@@ -14,9 +15,20 @@ def render(days):
         x=8+830*(i//7)/((last-first).days//7)
         y=81+16*(i%7)
         v=days.get(day,0)
-        c=['#303842','#d0dae3','#ffac91','#ff663c'][min(v,3)]
-        r=[1.75,4,5,6][min(v,3)]
-        parts.append(f'<circle cx="{x:.1f}" cy="{y}" r="{r}" fill="{c}"><title>{day} · {v}</title></circle>')
+        # Counts set the resting size. A diagonal crest passes over each week.
+        color = '#e6edf3' if v else '#242b34'
+        radius = 1.4 if not v else 1.9 + 3.85 * math.log1p(v) / math.log1p(peak)
+        crest = radius + (1.25 if v else 1.05)
+        start = 4.65 * (x-8) / 830 + 0.039 * (i % 7)
+        timing = (f'begin="{start:.3f}s" dur="7s" repeatCount="indefinite" '
+                  'keyTimes="0;0.028;0.05;0.09;0.15;0.23;1"')
+        sizes = [radius + (crest-radius)*a for a in (0,.45,1,.7,.28,0,0)]
+        values = ';'.join(f'{size:.2f}' for size in sizes)
+        trail = '#ffc8b4;#ff6032;#ff916e;#ffcfbe' if v else '#88402e;#ff6032;#b74a2c;#512e27'
+        parts.append(f'<circle cx="{x:.1f}" cy="{y}" r="{radius:.2f}" fill="{color}">'
+                     f'<title>{day} · {v}</title>'
+                     f'<animate attributeName="fill" values="{color};{trail};{color};{color}" {timing}/>'
+                     f'<animate attributeName="r" values="{values}" {timing}/></circle>')
         if day.day==1 and x<817:
             parts.append(f'<text x="{x:.1f}" y="208" font-size="12">{day:%b}</text>')
     return ''.join(parts)+'</g></svg>'
@@ -78,7 +90,7 @@ def refresh():
     totals=(calendar['totalContributions'],opened,merged,len(projects))
     print("Contributions, public PRs, merged PRs, projects:",totals)
     Path('stats.svg').write_text(counters(*totals))
-    Path('signal.svg').write_text(render(days))
+    Path('signal.svg').write_text(render(days, totals[0]))
 
 if __name__=='__main__':
     refresh()
