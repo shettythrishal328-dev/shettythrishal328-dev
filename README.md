@@ -2,7 +2,7 @@
 
 <picture><img width="100%" src="stats.svg" alt="Contributions this year, public pull requests, merged pull requests and projects."></picture>
 
-`build` &nbsp; Web interfaces &emsp; `contribute` &nbsp; Open source &emsp; `explain` &nbsp; Technical writing
+<picture><img width="100%" src="artwork/terminal.svg" alt="Thrishal Shetty · Web developer and open source contributor · Web interfaces, automation and technical writing"></picture>
 
 <picture><img width="100%" src="artwork/record.svg" alt="Smart India Hackathon 2025 finalist. Volcano contributor. Three documentation proposals for Kyverno. Grew my YouTube channel to 15K subscribers."></picture>
 
@@ -21,7 +21,13 @@ Hover over a white dot for its daily count. Tap to open that day in the [interac
 
 <!-- signal:end -->
 
+<picture><img width="100%" src="artwork/activity.svg" alt="Public activity · Last seven days, active streak, most pull requests by repository and latest merge"></picture>
+
 <picture><img width="100%" src="artwork/skills.svg" alt="03 Skills in practice"></picture>
+
+<picture><img width="100%" src="artwork/tools.svg" alt="Python, GraphQL, Git, SVG, GitHub Actions, HTML and CSS"></picture>
+
+<p><a href="https://github.com/volcano-sh/volcano/pull/5341"><img width="49.6%" src="artwork/volcano.svg" alt="Volcano · Getting started guide · Merged PR 5341"></a> <a href="https://github.com/kyverno/website/pulls?q=is%3Apr+author%3Ashettythrishal328-dev"><img width="49.6%" src="artwork/kyverno.svg" alt="Kyverno · Policy validation and security · View pull requests"></a></p>
 
 **Web development & automation** &nbsp; The globe above completes a rotation every 28 seconds. The [profile counters](https://github.com/shettythrishal328-dev/shettythrishal328-dev/blob/main/calendar_chart.py) refresh hourly using Python, GraphQL and GitHub Actions.
 
