@@ -213,12 +213,12 @@ def hero():
 
 def record():
     body=text('(01)',2,27,color=accent)+text('RECORD',54,27,color=ink)+text('2025 — NOW',844,27,anchor=1)+line(43)
-    rows=[('Finalist','Smart India Hackathon','2025','Reached the national finals with my team.',148),('Contributor','Volcano','MERGED','Revised the getting started guide in PR #5341.',190),('Documentation','Kyverno','3 PROPOSALS','Covered supply chain security, validation and troubleshooting.',226),('Creator','YouTube','VIDEO','Grew my channel to 15K subscribers.',148)]
+    rows=[('Finalist','Smart India Hackathon','2025','Reached the national finals with my team.',148),('Contributor','Volcano','MERGED','Revised the getting started guide in PR #5341.',190),('Creator','YouTube','VIDEO','Grew my channel to 15K subscribers.',148)]
     for i,(title,org,tag,desc,x) in enumerate(rows):
         y=88+i*92
         body+=text(f'0{i+1}',2,y)+text(title,54,y,31,roman,ink,limit=x-64)+text(org,x,y,31,italic)+text(tag,844,y,anchor=1)
         body+=text(desc,54,y+27,14,tracking=.1)+line(y+45)
-    return canvas(412,body)
+    return canvas(136+92*len(rows),body)
 
 def footer():
     phrase=text('Built in India',6,64,46,italic,ink)+text('Curiosity drives what I build.',289,64,46,italic,ink,limit=470)
@@ -252,7 +252,7 @@ def ribbon():
     return canvas(56,f'<defs><linearGradient id="shade"><stop stop-color="#0d1117"/><stop offset=".07" stop-color="#0d1117" stop-opacity="0"/><stop offset=".93" stop-color="#0d1117" stop-opacity="0"/><stop offset="1" stop-color="#0d1117"/></linearGradient></defs><g><animateTransform attributeName="transform" type="translate" from="0 0" to="-{x} 0" dur="48s" repeatCount="indefinite"/>{group}<g transform="translate({x} 0)">{group}</g></g><rect width="846" height="56" fill="url(#shade)"/>')
 
 def project_card(volcano):
-    title,tag,subtitle=('Volcano','MERGED  /  #5341','Getting started guide') if volcano else ('Kyverno','3 PROPOSALS','Policy validation and security')
+    title,tag,subtitle=('Volcano','MERGED  /  #5341','Getting started guide') if volcano else ('Signal','INTERACTIVE','Explore daily GitHub contributions')
     art='<rect width="420" height="172" fill="#0d1117"/><rect x="1" y="1" width="418" height="170" rx="9" fill="#10161d" stroke="#30363d"/>'
     if volcano:
         for i in range(19):
@@ -261,17 +261,21 @@ def project_card(volcano):
             art+=f'<path d="M{222-w} {y}q{w*.6} -15 {w} -4t{w} 4" stroke="{accent if i<4 else muted}" opacity="{1-i*.038:.2f}" fill="none"/>'
         art+='<ellipse cx="222" cy="17" rx="13" ry="3" fill="#ff5c35"/>'
     else:
-        for i in range(-6,7):
-            x=210+i*29
-            for j in range(3):
-                y=25+26*j
-                art+=f'<path transform="translate({x} {y})" d="M0 -15L26 0L0 15L-26 0Z" stroke="#485463" opacity="{1-abs(i)*.14:.2f}" fill="none"/>'
-        art+='<path d="M210 22L241 33Q241 66 210 81Q179 66 179 33Z" stroke="#ff5c35" stroke-width="2" fill="#231b1b"/><path d="M197 49L207 59L224 40" fill="none" stroke="#e6edf3" stroke-width="3"/>'
+        for i in range(39):
+            x=20+10*i
+            height=1+round(3*math.exp(-((i-19)/12)**2)*(.5+.5*math.cos(i*.69)))
+            for j in range(-4,5):
+                lit=abs(j)<height
+                radius=2.5 if lit else 1.15
+                color=ink if lit else '#35404c'
+                art+=f'<circle cx="{x}" cy="{53+j*9}" fill="{color}" r="{radius}">'
+                if lit:
+                    art+=f'<animate attributeName="fill" values="{color};{accent};{color};{color}" keyTimes="0;.06;.22;1" begin="{i*.095:.3f}s" dur="5s" repeatCount="indefinite"/>'
+                art+='</circle>'
     art+=text(title,17,133,32,roman,ink)+text(tag,401,129,11,color=accent,anchor=1,tracking=1)+text(subtitle,18,155,13,color='#b9c4d0',tracking=.2)
     return '<svg xmlns="http://www.w3.org/2000/svg" width="420" height="172" viewBox="0 0 420 172">'+art+'</svg>'
 
 def activity(days,prs):
-    from collections import Counter
     last=max(days)
     week=sum(days.get(last-dt.timedelta(days=i),0) for i in range(7))
     cursor=last if days[last] else last-dt.timedelta(days=1)
@@ -279,19 +283,18 @@ def activity(days,prs):
     while days.get(cursor):
         streak+=1
         cursor-=dt.timedelta(days=1)
-    counts=Counter(pr['repository']['nameWithOwner'] for pr in prs)
-    top=counts.most_common(1)[0][0] if counts else 'None yet'
+    active=sum(1 for value in days.values() if value)
     latest=max((pr for pr in prs if pr['mergedAt']),key=lambda pr:pr['mergedAt'],default=None)
     merge=latest['repository']['name']+' #'+str(latest['number']) if latest else 'None yet'
     body=line(2)+line(90)
-    for x,label,value,limit in [(2,'LAST 7 DAYS',f'{week} contribution'+('s' if week!=1 else ''),190),(215,'ACTIVE STREAK',f'{streak} day'+('s' if streak!=1 else ''),144),(380,'MOST PRS',top,232),(637,'LATEST MERGE',merge,204)]:
+    for x,label,value,limit in [(2,'LAST 7 DAYS',f'{week} contribution'+('s' if week!=1 else ''),190),(215,'ACTIVE STREAK',f'{streak} day'+('s' if streak!=1 else ''),144),(380,'ACTIVE DAYS · 1Y',str(active),232),(637,'LATEST MERGE',merge,204)]:
         body+=text(label,x,29,11.4)+text(value,x,65,27,roman,ink,limit=limit)
     return canvas(94,body)
 
 def art():
     folder=Path('artwork')
     folder.mkdir(exist_ok=True)
-    for name,body in [('terminal',console_panel()),('tools',ribbon()),('volcano',project_card(True)),('kyverno',project_card(False))]:
+    for name,body in [('terminal',console_panel()),('tools',ribbon()),('volcano',project_card(True)),('signal-card',project_card(False))]:
         (folder/(name+'.svg')).write_text(body)
     for name,body in [('hero',hero()),('record',record()),('footer',footer()),('skills',canvas(50,text('(03)',2,30,color=accent)+text('SKILLS IN PRACTICE',54,30,color=ink)+line(47))),('links',canvas(50,text('(04)',2,30,color=accent)+text('ELSEWHERE',54,30,color=ink)+line(47)))]:
         (folder/(name+'.svg')).write_text(body)
