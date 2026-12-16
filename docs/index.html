@@ -14,14 +14,14 @@ async function load(){
  const doc=new DOMParser().parseFromString(await res.text(),'image/svg+xml');
  const days=Array.from(doc.querySelectorAll('circle title'),t=>t.textContent.split(' · '));
  if(days.length<360)throw Error();
- const peak=Math.max(...days.map(d=>+d[1]),3);let sum=0,selected;
+ const peak=Math.max(...days.map(d=>+d[1]),3);let sum=0,selected;const requested=new URLSearchParams(location.search).get('day');
  days.forEach(([iso,val],j)=>{
  const date=new Date(iso+'T00:00:00Z'),n=Number(val),el=document.createElement('button');sum+=n;
  const label=date.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}),text=n+' contribution'+(n===1?'':'s');
  el.setAttribute('aria-label',label+' · '+text);el.setAttribute('aria-pressed','false');el.style.setProperty('--c',n?'#e6edf3':'#303842');el.style.setProperty('--d',(n?23+48*Math.log1p(n)/Math.log1p(peak):17)+'%');el.style.setProperty('--t',(Math.floor(j/7)*.089+(j%7)*.039)+'s');
  if(j%7===6&&date.getUTCDate()<=7){const m=document.createElement('span');m.textContent=date.toLocaleDateString('en',{month:'short',timeZone:'UTC'}).toUpperCase();el.append(m)}
  function show(popup=true){selected?.setAttribute('aria-pressed','false');selected=el;el.setAttribute('aria-pressed','true');get('date').textContent=label;get('count').textContent=text;if(popup){const r=el.getBoundingClientRect();tip.textContent=label+' · '+text;tip.hidden=false;tip.style.left=Math.max(6,Math.min(innerWidth-tip.offsetWidth-6,r.left-tip.offsetWidth/2+r.width/2))+'px';tip.style.top=Math.max(4,r.top-43)+'px'}}
- el.onpointerenter=e=>{if(e.pointerType==='mouse')show()};el.onfocus=el.onclick=()=>show();el.onkeydown=e=>{let s={ArrowRight:7,ArrowLeft:-7,ArrowDown:1,ArrowUp:-1}[e.key];if(s){e.preventDefault();grid.children[j+s]?.focus()}};grid.append(el);if(n)show(false);
+ el.onpointerenter=e=>{if(e.pointerType==='mouse')show()};el.onfocus=el.onclick=()=>show();el.onkeydown=e=>{let s={ArrowRight:7,ArrowLeft:-7,ArrowDown:1,ArrowUp:-1}[e.key];if(s){e.preventDefault();grid.children[j+s]?.focus()}};grid.append(el);if(requested?iso===requested:n)show(false);
  });
  get('total').textContent=sum.toLocaleString('en-US')+' contributions';if(!selected)grid.lastChild.click();const pane=get('scroll');pane.scrollLeft=selected.getBoundingClientRect().left-pane.getBoundingClientRect().left-pane.clientWidth/2;grid.onpointerleave=pane.onscroll=window.onscroll=window.onresize=()=>tip.hidden=true;
 }
