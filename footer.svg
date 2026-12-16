@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="846" height="142" viewBox="0 0 846 142">
+<defs><linearGradient id="edge"><stop stop-color="#0d1117"/><stop offset=".14" stop-color="#0d1117" stop-opacity="0"/><stop offset=".86" stop-color="#0d1117" stop-opacity="0"/><stop offset="1" stop-color="#0d1117"/></linearGradient>
+<g id="line" font-family="Georgia,serif" font-style="italic" font-size="42" fill="#e6edf3">
+<text x="10" y="64">Built in India</text><circle cx="277" cy="51" r="5" fill="#ff693e"/>
+<text x="315" y="64">Curiosity drives what I build.</text><circle cx="870" cy="51" r="5" fill="#ff693e"/></g></defs>
+<rect width="846" height="142" fill="#0d1117"/>
+<g><animateTransform attributeName="transform" type="translate" from="0 0" to="-900 0" dur="24s" repeatCount="indefinite"/><use href="#line"/><use href="#line" x="900"/></g>
+<rect width="846" height="100" fill="url(#edge)"/><path d="M0 1H846M0 100H846" stroke="#30363d"/>
+<g font-family="monospace" font-size="13" letter-spacing="2" fill="#a1abb7"><text x="1" y="130">THRISHAL SHETTY</text><text x="845" y="130" text-anchor="end">GITHUB.COM/SHETTYTHRISHAL328-DEV</text></g></svg>
