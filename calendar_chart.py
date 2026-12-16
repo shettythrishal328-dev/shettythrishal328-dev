@@ -230,7 +230,7 @@ def footer():
 def console_panel():
     body='<rect x="1" y="1" width="844" height="76" rx="9" fill="#10161d" stroke="#30363d"/>'
     body+=text('~/thrishal',19,32,14,color=muted,tracking=0)+text('$',119,32,16,color=accent)
-    commands=[('whoami','Thrishal Shetty  /  Web developer and open source contributor'),('ls interests','Web interfaces   /   Automation   /   Technical writing'),('cat philosophy.md','Curiosity drives what I build.')]
+    commands=[('whoami','Thrishal Shetty  /  Web developer and open source contributor'),('ls interests','Full-stack development   /   Systems   /   Open source'),('cat philosophy.md','Curiosity drives what I build.')]
     for i,(cmd,answer) in enumerate(commands):
         width=9*len(cmd)
         body+=f'<g opacity="{int(i==0)}"><animate attributeName="opacity" calcMode="discrete" values="1;0;0" keyTimes="0;0.333333;1" begin="{i*6}s" dur="18s" repeatCount="indefinite"/>'
@@ -241,15 +241,42 @@ def console_panel():
         body+=f'<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;{len(cmd)*.012:.3f};{len(cmd)*.012+.025:.3f};1" begin="{i*6}s" dur="18s" repeatCount="indefinite"/>'+text(answer,19,59,14,color='#bfc9d4',tracking=.15)+'</g></g>'
     return canvas(78,body)
 
+def tech_stack(mobile=False):
+    rows=[
+        ('Languages',['C/C++','JavaScript','TypeScript','SQL'],'M7 5L1 11L7 17M15 5L21 11L15 17M13 2L9 20'),
+        ('Backend & Systems',['Node.js','Express.js'],'M2 3H20V10H2ZM2 13H20V20H2ZM5 6.5H7M5 16.5H7'),
+        ('Frontend',['React.js','Next.js'],'M2 3H20V19H2ZM2 8H20M8 8V19M5 5.5H6'),
+        ('Databases',['MongoDB','PostgreSQL'],'M3 5C3 0 19 0 19 5S3 10 3 5V17C3 22 19 22 19 17V5M3 11C3 16 19 16 19 11')]
+    width=420 if mobile else 846
+    step=83 if mobile else 55
+    body=''
+    for i,(name,items,path) in enumerate(rows):
+        y=i*step+(31 if mobile else 35)
+        body+=f'<path transform="translate(4 {y-18})" d="{path}" fill="none" stroke="{accent}" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>'
+        body+=text(name,42,y,25,roman,ink)
+        x=5 if mobile else 287
+        size=15 if mobile else 16
+        baseline=y+31 if mobile else y-2
+        for j,item in enumerate(items):
+            if j:
+                gap=15 if mobile else 22
+                body+=f'<circle cx="{x+gap}" cy="{baseline-5}" r="1.8" fill="#697786"/>'
+                x+=gap*2
+            body+=text(item,x,baseline,size,color='#cdd6e1',tracking=0)
+            x+=len(item)*size*.6
+        body+=f'<path d="M0 {(i+1)*step}H{width}" stroke="#252d37"/>'
+    height=step*len(rows)+1
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}"><rect width="100%" height="100%" fill="#0d1117"/>{body}</svg>'
+
 def ribbon():
-    icons=[('Python','M2 10V7Q2 4 5 4H12V1H6M18 10V13Q18 16 15 16H8V19H14M5 10H15'),('GraphQL','M10 1L2 6V15L10 19L18 15V6ZM10 1L2 15H18Z'),('Git','M10 1L19 10L10 19L1 10ZM6 5L10 9V15M10 9H15'),('SVG','M1 11Q10 -7 19 11Q10 27 1 11ZM10 7V15M6 11H14'),('GitHub Actions','M7 5A3 3 0 1 1 1 5A3 3 0 1 1 7 5M4 8V15H9M10 14L13 17L19 9'),('HTML','M6 4L1 10L6 16M14 4L19 10L14 16M12 2L8 18'),('CSS','M2 2H18L16 16L10 19L4 16ZM6 7H14L13 13L10 14L7 13')]
+    icons=[('Python','M2 10V7Q2 4 5 4H12V1H6M18 10V13Q18 16 15 16H8V19H14M5 10H15'),('GraphQL','M10 1L2 6V15L10 19L18 15V6ZM10 1L2 15H18Z'),('Git','M10 1L19 10L10 19L1 10ZM6 5L10 9V15M10 9H15'),('GitLab','M1 11L4 2L7 9H13L16 2L19 11L10 19ZM1 11L7 9L10 19L13 9L19 11'),('SVG','M1 11Q10 -7 19 11Q10 27 1 11ZM10 7V15M6 11H14'),('GitHub Actions','M7 5A3 3 0 1 1 1 5A3 3 0 1 1 7 5M4 8V15H9M10 14L13 17L19 9'),('HTML','M6 4L1 10L6 16M14 4L19 10L14 16M12 2L8 18'),('CSS','M2 2H18L16 16L10 19L4 16ZM6 7H14L13 13L10 14L7 13')]
     group=''
     x=0
     for label,path in icons:
         group+=f'<g transform="translate({x} 18)"><path d="{path}" fill="none" stroke="#c6ced7" stroke-width="1.5" stroke-linejoin="round"/></g>'+text(label,x+30,33,14,color=ink,tracking=.2)
         x+=round(8.6*len(label))+79
         group+=f'<circle cx="{x-25}" cy="28" r="2" fill="{accent}"/>'
-    return canvas(56,f'<defs><linearGradient id="shade"><stop stop-color="#0d1117"/><stop offset=".07" stop-color="#0d1117" stop-opacity="0"/><stop offset=".93" stop-color="#0d1117" stop-opacity="0"/><stop offset="1" stop-color="#0d1117"/></linearGradient></defs><g><animateTransform attributeName="transform" type="translate" from="0 0" to="-{x} 0" dur="48s" repeatCount="indefinite"/>{group}<g transform="translate({x} 0)">{group}</g></g><rect width="846" height="56" fill="url(#shade)"/>')
+    return canvas(56,f'<defs><linearGradient id="shade"><stop stop-color="#0d1117"/><stop offset=".07" stop-color="#0d1117" stop-opacity="0"/><stop offset=".93" stop-color="#0d1117" stop-opacity="0"/><stop offset="1" stop-color="#0d1117"/></linearGradient></defs><g><animateTransform attributeName="transform" type="translate" from="0 0" to="-{x} 0" dur="72s" repeatCount="indefinite"/>{group}<g transform="translate({x} 0)">{group}</g></g><rect width="846" height="56" fill="url(#shade)"/>')
 
 def project_card(volcano):
     title,tag,subtitle=('Volcano','MERGED  /  #5341','Getting started guide') if volcano else ('Signal','INTERACTIVE','Explore daily GitHub contributions')
@@ -294,9 +321,9 @@ def activity(days,prs):
 def art():
     folder=Path('artwork')
     folder.mkdir(exist_ok=True)
-    for name,body in [('terminal',console_panel()),('tools',ribbon()),('volcano',project_card(True)),('signal-card',project_card(False))]:
+    for name,body in [('terminal',console_panel()),('tools',ribbon()),('stack',tech_stack()),('stack-mobile',tech_stack(True)),('volcano',project_card(True)),('signal-card',project_card(False))]:
         (folder/(name+'.svg')).write_text(body)
-    for name,body in [('hero',hero()),('record',record()),('footer',footer()),('skills',canvas(50,text('(03)',2,30,color=accent)+text('SKILLS IN PRACTICE',54,30,color=ink)+line(47))),('links',canvas(50,text('(04)',2,30,color=accent)+text('ELSEWHERE',54,30,color=ink)+line(47)))]:
+    for name,body in [('hero',hero()),('record',record()),('footer',footer()),('skills',canvas(50,text('(03)',2,30,color=accent)+text('TECH STACK',54,30,color=ink)+line(47))),('links',canvas(50,text('(04)',2,30,color=accent)+text('ELSEWHERE',54,30,color=ink)+line(47)))]:
         (folder/(name+'.svg')).write_text(body)
 
 def daily_counts(days):
