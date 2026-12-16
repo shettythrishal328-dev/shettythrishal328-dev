@@ -2,6 +2,64 @@ import datetime as dt
 import os,json,urllib.request
 from pathlib import Path
 
+
+def profile_grid(rows, heading, months, total):
+    # A README image has a single hover target. Group empty spans only.
+    import hashlib
+    folder=Path('artwork/grid')
+    folder.mkdir(parents=True, exist_ok=True)
+    used=set()
+    def image(svg, width, label='', url=''):
+        path=folder/('signal-'+hashlib.sha256(svg.encode()).hexdigest()[:16]+'.svg')
+        used.add(path)
+        path.write_text(svg)
+        img=f'<img width="{width:.5f}%" src="{path}" alt="{label}" title="{label}">'
+        if url:
+            return f'<a href="{url}" title="{label}">{img}</a>'
+        return f'<picture>{img}</picture>'
+    lines=[image(canvas(59,heading),100,f'{total:,} contributions in the last 12 months')]
+    cols=len(rows[0])
+    step=830/(cols-1)
+    for r,row in enumerate(rows):
+        chunks=[]
+        a=0
+        while a<len(row):
+            day,n,_=row[a]
+            b=a+1
+            while not n and b<len(row) and not row[b][1]:
+                b+=1
+            w=step*(b-a)
+            x=8+(a-.5)*step
+            y=63+16*r
+            body=''.join(item[2] for item in row[a:b])
+            svg=(f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="16" viewBox="{x} {y} {w} 16">'
+                 f'<rect x="{x}" y="{y}" width="{w}" height="16" fill="#0d1117"/>{body}</svg>')
+            label=url=''
+            if n:
+                suffix='th' if 11<=day.day<=13 else {1:'st',2:'nd',3:'rd'}.get(day.day%10,'th')
+                noun='contribution' if n==1 else 'contributions'
+                label=f'{n:,} {noun} on {day:%B} {day.day}{suffix}.'
+                url=f'https://{LOGIN}.github.io/{LOGIN}/?day={day}'
+            chunks.append(image(svg,99.95*(b-a)/cols,label,url))
+            a=b
+        lines.append(''.join(chunks))
+    lines.append(image(canvas(37,''.join(months)),100))
+    for path in folder.glob('signal-*.svg'):
+        if path not in used:
+            path.unlink()
+    file=Path('README.md')
+    md=file.read_text()
+    start,end='<!-- signal:start -->','<!-- signal:end -->'
+    if start in md:
+        a=md.index(start)
+        b=md.index(end,a)+len(end)
+    else:
+        a=md.rindex('<picture>',0,md.index('/signal.svg"'))
+        b=md.index('\n\n',md.index('[Explore the interactive calendar',a))
+    block=start+'\n<p>'+'<br>\n'.join(lines)+'</p>\n\n'
+    block+=f'Hover over a white dot for its daily count. Tap to open that day in the [interactive calendar ↗](https://{LOGIN}.github.io/{LOGIN}/).\n\n'+end
+    file.write_text(md[:a]+block+md[b:])
+
 def render(days, total):
     last=max(days)
     first=last-dt.timedelta(days=364)
@@ -9,6 +67,9 @@ def render(days, total):
     import math
     peak = max(3, max(days.values()))
     parts=[text('(02)',2,24,color=accent),text('SIGNAL',54,24,color=ink),text(f'{total:,} CONTRIBUTIONS  ·  LAST 12 MONTHS',844,24,anchor=1),line(40)]
+    heading=''.join(parts)
+    rows=[[] for _ in range(7)]
+    months=[]
     for i in range((last-first).days+1):
         day=first+dt.timedelta(days=i)
         x=8+830*(i//7)/((last-first).days//7)
@@ -28,8 +89,11 @@ def render(days, total):
                      f'<title>{day} · {v}</title>'
                      f'<animate attributeName="fill" values="{color};{trail};{color};{color}" {timing}/>'
                      f'<animate attributeName="r" values="{values}" {timing}/></circle>')
+        rows[i%7].append((day,v,parts[-1]))
         if day.day==1 and x<817:
             parts.append(text(day.strftime('%b').upper(),x,197,10.2))
+            months.append(text(day.strftime('%b').upper(),x,20,10.2))
+    profile_grid(rows,heading,months,total)
     return canvas(212,''.join(parts))
 
 LOGIN = "shettythrishal328-dev"
