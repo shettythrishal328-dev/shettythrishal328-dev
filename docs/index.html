@@ -9,7 +9,7 @@
 <script>
 const get=id=>document.getElementById(id),grid=get('grid'),tip=get('tip');
 async function load(){
- const res=await fetch('https://raw.githubusercontent.com/shettythrishal328-dev/shettythrishal328-dev/refs/heads/main/signal.svg',{cache:'no-store'});
+ const res=await fetch('https://raw.githubusercontent.com/shettythrishal328-dev/shettythrishal328-dev/refs/heads/main/signal.svg?refresh='+Math.floor(Date.now()/60000),{cache:'no-store'});
  if(!res.ok)throw Error();
  const doc=new DOMParser().parseFromString(await res.text(),'image/svg+xml');
  const days=Array.from(doc.querySelectorAll('circle title'),t=>t.textContent.split(' · '));
