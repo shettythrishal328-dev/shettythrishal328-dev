@@ -9,7 +9,7 @@
 <script>
 const get=id=>document.getElementById(id),grid=get('grid'),tip=get('tip');
 async function load(){
- const res=await fetch('https://raw.githubusercontent.com/shettythrishal328-dev/shettythrishal328-dev/main/signal.svg',{cache:'no-store'});
+ const res=await fetch('https://raw.githubusercontent.com/shettythrishal328-dev/shettythrishal328-dev/main/signal.svg?v=2&window='+Math.floor(Date.now()/900000),{cache:'no-store'});
  if(!res.ok)throw Error();
  const doc=new DOMParser().parseFromString(await res.text(),'image/svg+xml');
  const days=Array.from(doc.querySelectorAll('circle title'),t=>t.textContent.split(' · '));
@@ -23,7 +23,7 @@ async function load(){
  function show(popup=true){selected?.setAttribute('aria-pressed','false');selected=el;el.setAttribute('aria-pressed','true');get('date').textContent=label;get('count').textContent=text;if(popup){const r=el.getBoundingClientRect();tip.textContent=label+' · '+text;tip.hidden=false;tip.style.left=Math.max(6,Math.min(innerWidth-tip.offsetWidth-6,r.left-tip.offsetWidth/2+r.width/2))+'px';tip.style.top=Math.max(4,r.top-43)+'px'}}
  el.onpointerenter=e=>{if(e.pointerType==='mouse')show()};el.onfocus=el.onclick=()=>show();el.onkeydown=e=>{let s={ArrowRight:7,ArrowLeft:-7,ArrowDown:1,ArrowUp:-1}[e.key];if(s){e.preventDefault();grid.children[j+s]?.focus()}};grid.append(el);if(n)show(false);
  });
- get('total').textContent=sum.toLocaleString('en-US')+' contributions';if(!selected)grid.lastChild.click();const pane=get('scroll');pane.scrollLeft=selected.offsetLeft-pane.clientWidth/2;grid.onpointerleave=pane.onscroll=window.onscroll=window.onresize=()=>tip.hidden=true;
+ get('total').textContent=sum.toLocaleString('en-US')+' contributions';if(!selected)grid.lastChild.click();const pane=get('scroll');pane.scrollLeft=selected.getBoundingClientRect().left-pane.getBoundingClientRect().left-pane.clientWidth/2;grid.onpointerleave=pane.onscroll=window.onscroll=window.onresize=()=>tip.hidden=true;
 }
 load().catch(()=>get('total').textContent='Calendar unavailable. Please reload.');
 </script></html>
