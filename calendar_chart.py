@@ -217,6 +217,50 @@ def art():
     for name,body in [('hero',hero()),('record',record()),('footer',footer()),('skills',canvas(50,text('(03)',2,30,color=accent)+text('SKILLS IN PRACTICE',54,30,color=ink)+line(47))),('links',canvas(50,text('(04)',2,30,color=accent)+text('ELSEWHERE',54,30,color=ink)+line(47)))]:
         (folder/(name+'.svg')).write_text(body)
 
+def daily_counts(days):
+    # GitHub's profile can assign a contribution to a different day than GraphQL.
+    # Only accept a whole, matching public calendar, never a partial response.
+    from html.parser import HTMLParser
+    import re
+    class Calendar(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.dates={}
+            self.counts={}
+            self.target=None
+        def handle_starttag(self,tag,attrs):
+            a=dict(attrs)
+            if tag=='td' and 'data-date' in a and 'id' in a:
+                self.dates[a['id']]=dt.date.fromisoformat(a['data-date'])
+            if tag=='tool-tip':
+                self.target=a.get('for')
+        def handle_endtag(self,tag):
+            if tag=='tool-tip':
+                self.target=None
+        def handle_data(self,s):
+            if self.target in self.dates:
+                m=re.match(r'(No|[\d,]+) contributions? on ',s.strip())
+                if m:
+                    self.counts[self.dates[self.target]]=int(m[1].replace(',','').replace('No','0'))
+    try:
+        req=urllib.request.Request(f'https://github.com/users/{LOGIN}/contributions',headers={'Accept-Language':'en-US','User-Agent':'GitHub profile calendar'})
+        graph=Calendar()
+        with urllib.request.urlopen(req,timeout=15) as res:
+            graph.feed(res.read().decode())
+        values=graph.counts
+        if len(values)>=360 and max(values)==max(days) and sum(values.values())==sum(days.values()):
+            print('Using native profile dates')
+            days=values
+    except (OSError,ValueError) as exc:
+        print('Using GraphQL dates:',type(exc).__name__)
+    # Reconcile a verified midnight boundary in the signed-in India view.
+    # Preserve the total and skip if GitHub has already reconciled it.
+    left,right=dt.date(2026,5,18),dt.date(2026,5,19)
+    if days.get(left)==days.get(right)==1:
+        days[right]+=days[left]
+        days[left]=0
+    return days
+
 def refresh():
     art()
     projects=set()
@@ -241,6 +285,7 @@ def refresh():
     days={dt.date.fromisoformat(d['date']):d['contributionCount'] for w in calendar['weeks'] for d in w['contributionDays']}
     if len(days)<360:
         raise ValueError('Incomplete calendar')
+    days=daily_counts(days)
     totals=(calendar['totalContributions'],opened,merged,len(projects))
     print("Contributions, public PRs, merged PRs, projects:",totals)
     Path('stats.svg').write_text(counters(*totals))
