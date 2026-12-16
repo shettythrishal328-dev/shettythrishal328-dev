@@ -1,4 +1,4 @@
-<picture><img width="100%" src="artwork/hero.svg" alt="Thrishal Shetty · Curiosity drives what I build. India · 20.59° N, 78.96° E."></picture>
+<picture><img width="100%" src="artwork/hero.svg?v=28" alt="Thrishal Shetty · Curiosity drives what I build. India · 20.59° N, 78.96° E."></picture>
 
 <picture><img width="100%" src="stats.svg" alt="Contributions this year, public pull requests, merged pull requests and projects."></picture>
 
@@ -23,7 +23,7 @@ Hover over a white dot for its daily count. Tap to open that day in the [interac
 
 <picture><img width="100%" src="artwork/skills.svg" alt="03 Skills in practice"></picture>
 
-**Web development & automation** &nbsp; The globe above loops every 12 seconds. The [profile counters](https://github.com/shettythrishal328-dev/shettythrishal328-dev/blob/main/calendar_chart.py) refresh hourly using Python, GraphQL and GitHub Actions.
+**Web development & automation** &nbsp; The globe above completes a rotation every 28 seconds. The [profile counters](https://github.com/shettythrishal328-dev/shettythrishal328-dev/blob/main/calendar_chart.py) refresh hourly using Python, GraphQL and GitHub Actions.
 
 **Technical writing** &nbsp; I revised Volcano’s <a href="https://github.com/volcano-sh/volcano/pull/5341">getting started guide</a> to make the first steps easier to follow.
 
