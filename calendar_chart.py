@@ -173,28 +173,43 @@ def hero():
     body+=text('Thrishal',3,180,151,roman,ink,limit=500)+text('Shetty',3,303,144,italic,ink,limit=475)
     body+=text('Curiosity drives what I build.',3,365,29,italic)+text('20.59° N  78.96° E  INDIA',688,365,10.7,anchor=.5)+line(397)
     body+='<circle cx="688" cy="200" r="132" fill="none" stroke="#30363d"/>'
+    # Orthographic projection. The visible hemisphere travels right to left.
+    tilt=math.radians(22)
+    ct,st=math.cos(tilt),math.sin(tilt)
+    period=28
+    samples=64
     def orbit(lat,lon,marker=False):
         frames=[]
-        for j in range(49):
-            a=lon+math.tau*j/48
-            x=math.cos(lat)*math.sin(a)
-            z=math.cos(lat)*math.cos(a)
-            y=math.sin(lat)
-            depth=z*.986+y*.167
-            frames.append((688+131*x,200-131*(y*.986-z*.167),max(0,depth)**.72,1.1+max(0,depth)*1.1))
-        fill=accent if marker else ink
-        col=f'<circle fill="{fill}" r="3">'
-        for attr,vals in zip(('cx','cy','opacity','r'),zip(*frames)):
-            if marker and attr=='r':continue
-            vals=';'.join(f'{v:.2f}' for v in vals)
-            col+=f'<animate attributeName="{attr}" dur="12s" repeatCount="indefinite" values="{vals}"/>'
-        if marker:col+='<animate attributeName="r" values="2;5;2" dur="2s" repeatCount="indefinite"/>'
-        return col+'</circle>'
-    for i in range(-8,9):
-        lat=i*math.pi/17
+        ring=math.cos(lat)
+        north=math.sin(lat)
+        for j in range(samples+1):
+            angle=lon-math.tau*j/samples
+            east=ring*math.sin(angle)
+            near=ring*math.cos(angle)
+            depth=(1+north*st+near*ct)/2
+            frames.append((688+131*east,200+131*(near*st-north*ct),
+                           .06+.94*depth**1.6,1.77*(.45+.75*depth)))
+        tracks=[]
+        for attr,values in zip(('cx','cy','opacity','r'),zip(*frames)):
+            if marker and attr=='r':
+                continue
+            data=';'.join(f'{v:.2f}' for v in values)
+            tracks.append(f'<animate attributeName="{attr}" dur="{period}s" repeatCount="indefinite" values="{data}"/>')
+        x,y,opacity,r=frames[0]
+        pos=f'cx="{x:.2f}" cy="{y:.2f}" opacity="{opacity:.2f}"'
+        movement=''.join(tracks)
+        if marker:
+            return (f'<circle {pos} r="2.6" fill="{accent}">{movement}</circle>'
+                    f'<g><animate attributeName="opacity" values=".7;0" dur="2.4s" repeatCount="indefinite"/>'
+                    f'<circle {pos} r="3" stroke="{accent}" fill="none">{movement}'
+                    '<animate attributeName="r" values="3;14" dur="2.4s" repeatCount="indefinite"/></circle></g>')
+        return f'<circle {pos} r="{r:.2f}" fill="{ink}">{movement}</circle>'
+    for i in range(-6,7):
+        lat=math.radians(i*12)
         count=round(34*math.cos(lat))
-        for j in range(count):body+=orbit(lat,math.tau*(j+i*.23)/count)
-    return canvas(400,body+orbit(.359,.59,True))
+        for j in range(count):
+            body+=orbit(lat,math.tau*(j+.5*(i%2))/count)
+    return canvas(400,body+orbit(math.radians(20.59),math.radians(90-(78.96-20)),True))
 
 def record():
     body=text('(01)',2,27,color=accent)+text('RECORD',54,27,color=ink)+text('2025 — NOW',844,27,anchor=1)+line(43)
