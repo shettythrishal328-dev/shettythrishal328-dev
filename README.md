@@ -6,7 +6,7 @@
 
 <picture><img width="100%" src="artwork/record.svg" alt="Smart India Hackathon 2025 finalist. Volcano contributor. Three documentation proposals for Kyverno. Grew my YouTube channel to 15K subscribers."></picture>
 
-<picture><img width="100%" src="signal.svg?v=2" alt="Public GitHub contributions over the past year."></picture>
+<picture><img width="100%" src="https://raw.githubusercontent.com/shettythrishal328-dev/shettythrishal328-dev/refs/heads/main/signal.svg" alt="Public GitHub contributions over the past year."></picture>
 
 [Explore the interactive calendar ↗](https://shettythrishal328-dev.github.io/shettythrishal328-dev/) &nbsp; Hover or tap a dot to see the date and contribution count.
 
