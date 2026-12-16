@@ -1,4 +1,4 @@
-<picture><img width="100%" src="artwork/hero.svg?v=28" alt="Thrishal Shetty · Curiosity drives what I build. India · 20.59° N, 78.96° E."></picture>
+<picture><img width="100%" src="https://raw.githubusercontent.com/shettythrishal328-dev/shettythrishal328-dev/refs/heads/main/artwork/hero.svg?v=28" alt="Thrishal Shetty · Curiosity drives what I build. India · 20.59° N, 78.96° E."></picture>
 
 <picture><img width="100%" src="stats.svg" alt="Contributions this year, public pull requests, merged pull requests and projects."></picture>
 
