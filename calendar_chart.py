@@ -255,7 +255,11 @@ def skyline(days):
 
 def skill_tiles(folder):
     # Cache each icon with its caption so they wrap together on narrow screens.
-    import base64
+    origin='https://raw.githubusercontent.com/tandpfun/skill-icons/main/'
+    filenames={"py":"Python-Dark.svg","cpp":"CPP.svg","c":"C.svg","java":"Java-Dark.svg","js":"JavaScript.svg","ts":"TypeScript.svg","html":"HTML.svg","css":"CSS.svg","react":"React-Dark.svg","nextjs":"NextJS-Dark.svg","svg":"SVG-Dark.svg","nodejs":"NodeJS-Dark.svg","express":"ExpressJS-Dark.svg","django":"Django.svg","fastapi":"FastAPI.svg","flask":"Flask-Dark.svg","graphql":"GraphQL-Dark.svg","postgres":"PostgreSQL-Dark.svg","mysql":"MySQL-Dark.svg","mongodb":"MongoDB.svg","firebase":"Firebase-Dark.svg","git":"Git.svg","github":"Github-Dark.svg","gitlab":"GitLab-Dark.svg","githubactions":"GithubActions-Dark.svg","linux":"Linux-Dark.svg"}
+    if not (folder/'LICENSE').exists():
+        with urllib.request.urlopen(origin+'LICENSE',timeout=15) as res:
+            (folder/'LICENSE').write_bytes(res.read())
     from xml.etree import ElementTree
     from concurrent.futures import ThreadPoolExecutor
     folder.mkdir(exist_ok=True)
@@ -270,11 +274,13 @@ def skill_tiles(folder):
         icon=symbols.get(key)
         if not icon:
             try:
-                with urllib.request.urlopen('https://skillicons.dev/icons?i='+key+'&theme=dark',timeout=12) as res:
+                with urllib.request.urlopen(origin+'icons/'+filenames[key],timeout=12) as res:
                     data=res.read()
                 if not ElementTree.fromstring(data).tag.endswith('svg'):raise ValueError('Not an SVG')
-                uri=base64.b64encode(data).decode()
-                icon=f'<image width="40" height="40" href="data:image/svg+xml;base64,{uri}"/>'
+                source=data.decode('utf-8')
+                content=source[source.index('>',source.index('<svg'))+1:source.rindex('</svg>')]
+                box=ElementTree.fromstring(data).get('viewBox','0 0 256 256')
+                icon=f'<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="40" height="40" viewBox="{box}">{content}</svg>'
             except Exception as err:
                 print('Unavailable skill icon',key,type(err).__name__)
                 return
