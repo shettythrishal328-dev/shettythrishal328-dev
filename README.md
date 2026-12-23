@@ -9,9 +9,31 @@
 <details>
 <summary><strong>Languages &amp; tools</strong></summary>
 
-- **Languages** — C, C++, JavaScript, TypeScript, Python, SQL
-- **Web** — React.js, Next.js, Node.js, Express.js
-- **Data** — PostgreSQL, MongoDB, GraphQL
-- **Tools** — Git, GitLab, GitHub Actions, SVG, Canvas
+<br>
+
+**Languages**
+
+<picture><img src="https://skillicons.dev/icons?i=py,cpp,c,java,js,ts&amp;theme=dark" height="40" alt="Languages icons"></picture><br>
+<sub>Python · C++ · C · Java · JavaScript · TypeScript · SQL</sub>
+
+**Frontend**
+
+<picture><img src="https://skillicons.dev/icons?i=html,css,react,nextjs,svg&amp;theme=dark" height="40" alt="Frontend icons"></picture><br>
+<sub>HTML5 · CSS3 · React.js · Next.js · SVG · Canvas</sub>
+
+**Backend & APIs**
+
+<picture><img src="https://skillicons.dev/icons?i=nodejs,express,django,fastapi,flask,graphql&amp;theme=dark" height="40" alt="Backend & APIs icons"></picture><br>
+<sub>Node.js · Express.js · Django · FastAPI · Flask · GraphQL</sub>
+
+**Databases & services**
+
+<picture><img src="https://skillicons.dev/icons?i=postgres,mysql,mongodb,firebase&amp;theme=dark" height="40" alt="Databases & services icons"></picture><br>
+<sub>PostgreSQL · MySQL · MongoDB · Firebase</sub>
+
+**Tools**
+
+<picture><img src="https://skillicons.dev/icons?i=git,github,gitlab,githubactions,linux&amp;theme=dark" height="40" alt="Tools icons"></picture><br>
+<sub>Git · GitHub · GitLab · GitHub Actions · Linux</sub>
 
 </details>
