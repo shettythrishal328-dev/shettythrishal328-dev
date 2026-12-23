@@ -135,97 +135,78 @@ def panel(w,h,body):
             f'<defs><clipPath id="frame"><rect width="{w}" height="{h}" rx="13"/></clipPath></defs>'
             f'<g clip-path="url(#frame)"><rect width="{w}" height="{h}" fill="#101012"/>{body}</g></svg>')
 
-def banner():
-    # Rasterise a trefoil tube into a depth-buffered grid of characters.
-    from math import sin, cos, tau, sqrt
-    cells={}
-    for i in range(700):
-        a=tau*i/700
-        x=654+37*(sin(a)+2*sin(2*a))
-        y=123+26*(cos(a)-2*cos(2*a))
-        z=41*sin(3*a)
-        for u in range(round(x/5)-6,round(x/5)+7):
-            for v in range(round(y/7)-4,round(y/7)+5):
-                dx,dy=(u*5-x)/26,(v*7-y)/22
-                if dx*dx+dy*dy>=1: continue
-                dz=sqrt(1-dx*dx-dy*dy)
-                depth=z+26*dz
-                light=max(0,min(1,.26-.29*dx-.48*dy+.31*dz+depth*.002))
-                if depth>cells.get((u,v),(-100,))[0]:cells[u,v]=(depth,light)
-    dots=''.join(f'<circle cx="{x}" cy="{y}" r=".8" fill="#41332c"/>' for x in range(439,846,16) for y in range(8,226,16))
-    art=dots+'<g font-family="monospace" font-size="8.4" text-anchor="middle">'
-    for k,color in enumerate(['#754732','#b9754c','#e99b65','#ffc58e','#ffe3bd','#fff6df']):
-        art+=f'<g fill="{color}">'
-        for (u,v),(_,b) in cells.items():
-            if int(b*5.999)==k:
-                art+=f'<text x="{u*5}" y="{v*7+3}">{".:-=+*#%@"[round(b*8)]}</text>'
-        art+=f'<animate attributeName="opacity" values="1;.62;1" dur="6s" begin="-{k*.68}s" repeatCount="indefinite"/></g>'
-    art+='</g><text x="38" y="113" font-size="55" letter-spacing="-2.8" font-weight="700" fill="#faf6ef">Thrishal Shetty</text>'
-    art+='<path d="M48 158Q34 144 42 139A9 9 0 0 1 54 139Q62 144 48 158Z" fill="none" stroke="#e9b68d" stroke-width="1.8"/><circle cx="48" cy="145" r="2.7" fill="#e9b68d"/><text x="68" y="154" font-size="19" fill="#c7c3c0">India</text>'
-    return panel(846,222,art)
-
-def feature(signal):
+def skyline(days):
+    # One sample per day on the middle ridge. Fixed seed keeps the sky stable.
     import random
-    rng=random.Random(42)
-    if signal:
-        name,desc='Signal','Explore my GitHub contributions by day'
-        body='<rect width="418" height="122" fill="#10242d"/>'
-        for i in range(44):
-            for j in range(11):
-                v=math.sin(i*.22+j*.39)+math.cos(i*.33-j*.27)
-                r=.8+2.9*(v+2)/4
-                c=['#20424a','#366674','#58a4ab','#9de7dd','#defff1'][int((v+2)*1.249)]
-                body+=f'<circle cx="{6+i*9.45:.1f}" cy="{9+j*10.25}" r="{r:.1f}" fill="{c}"/>'
-    else:
-        name,desc='Volcano','Getting started guide · Merged PR #5341'
-        body='<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#823f45"/><stop offset="1" stop-color="#ffb77a"/></linearGradient></defs><rect width="418" height="122" fill="url(#sky)"/><circle cx="273" cy="72" r="49" fill="#ffe1a4"/>'
-        for i,col in enumerate(['#ad5746','#73363b','#452730','#241d26']):
-            pts=[]
-            for x in range(0,421,3):
-                y=78+12*i+7*math.sin(x*.043+i)+10*math.cos(x*.022+2*i)+rng.uniform(-2,2)
-                if i==1:y-=52*max(0,1-abs(x-184)/84)
-                pts.append(f'{x},{min(122,y):.1f}')
-            body+=f'<polygon points="0,122 {" ".join(pts)} 420,122" fill="{col}"/>'
-    body+=f'<text x="16" y="153" fill="#faf6ef" font-size="21" font-weight="bold">{name}</text><text x="16" y="177" font-size="14" fill="#cbc9c6">{desc}</text><path d="M389 153L401 141M391 141H401V151" fill="none" stroke="#eee" stroke-width="2"/>'
-    return panel(418,195,body)
-
-def gallery(kind):
-    body=''
-    if kind=='lab':
-        title,caption='Knot Lab','Drag, rotate and recolor a 3D ASCII knot'
-        body='<rect width="418" height="122" fill="#131129"/>'
-        for i in range(68):
-            a=math.tau*i/68
-            x=209+99*math.sin(2*a)
-            y=61+28*math.sin(3*a)
-            angle=35*math.cos(a)
-            body+=f'<ellipse cx="{x:.1f}" cy="{y:.1f}" rx="39" ry="18" transform="rotate({angle:.1f} {x:.1f} {y:.1f})" stroke="#baacff" stroke-width="1.1" fill="none" opacity=".55"><animate attributeName="opacity" values=".28;1;.28" dur="7s" begin="-{i*7/68:.2f}s" repeatCount="indefinite"/></ellipse>'
-    elif kind=='code':
-        title,caption='Inside Signal','Python and GraphQL'
-        body='<rect width="418" height="122" fill="#e4efeb"/>'
-        for i,(txt,col) in enumerate([('for day in calendar:', '#6247a2'),('    count = day.total','#25435c'),('    plot(day, count)','#037464')]):
-            body+=f'<text xml:space="preserve" font-family="monospace" font-size="20" x="47" y="{40+i*25}" fill="{col}">{txt}</text>'
-    else:
-        title,caption='YouTube','Grew my channel to 15K subscribers'
-        body='<rect width="418" height="122" fill="#25131a"/>'
-        for i in range(62):
-            h=4+abs(math.sin(i*.31)*math.cos(i*.113))*43
-            body+=f'<rect x="{26+i*6}" y="{61-h}" width="3.6" height="{2*h}" rx="1.8" fill="#ff7784"/>'
-        body+='<circle cx="209" cy="61" r="31" fill="#fff3e5"/><path d="M201 46L224 61L201 76Z" fill="#341422"/>'
-    big=kind=='lab'
-    body+=f'<text x="16" y="154" fill="#faf6ef" font-size="{21 if big else 25}" font-weight="bold">{title}</text><text x="16" y="179" font-size="{14 if big else 18}" fill="#d2d0d1">{caption}</text><path d="M389 153L401 141M391 141H401V151" fill="none" stroke="#eee" stroke-width="2"/>'
-    return panel(418,195,body)
+    from math import sin, cos, log1p, exp
+    rng=random.Random(328)
+    last=max(days)
+    values=[days.get(last-dt.timedelta(days=i),0) for i in range(364,-1,-1)]
+    peaks=[(i/364*846,log1p(n)) for i,n in enumerate(values) if n]
+    art=['''<defs>
+    <linearGradient id="dusk" x2="0" y2="1"><stop stop-color="#080e22"/><stop offset=".36" stop-color="#273258"/><stop offset=".61" stop-color="#aa6281"/><stop offset=".78" stop-color="#ffa577"/></linearGradient>
+    <radialGradient id="glow"><stop stop-color="#ffbe7b"/><stop offset=".37" stop-color="#fa8169" stop-opacity=".76"/><stop offset="1" stop-color="#fe706e" stop-opacity="0"/></radialGradient>
+    <linearGradient id="water" x2="0" y2="1"><stop stop-color="#b06c89"/><stop offset=".35" stop-color="#493e6b"/><stop offset="1" stop-color="#131b39"/></linearGradient>
+    <linearGradient id="mist"><stop stop-color="#141a37"/><stop offset=".76" stop-color="#87506b"/><stop offset="1" stop-color="#382948"/></linearGradient>
+    <linearGradient id="tail"><stop stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff2cf"/></linearGradient></defs>
+    <rect width="846" height="270" fill="url(#dusk)"/>
+    <ellipse cx="651" cy="157" rx="291" ry="173" fill="url(#glow)"/>''']
+    for i in range(146):
+        x,y=rng.randrange(846),rng.randrange(139)
+        if x<424 and 29<y<132:continue
+        a=rng.uniform(.22,.88)
+        art.append(f'<circle cx="{x}" cy="{y}" r="{rng.uniform(.32,1.04):.2f}" opacity="{a:.2f}" fill="#fff9dc"><animate attributeName="opacity" values="{a:.2f};.13;{a:.2f}" begin="-{i%9}s" dur="{4+i%6}s" repeatCount="indefinite"/></circle>')
+    art.append('''<g opacity="0"><path d="M0 0L-92 35" stroke="url(#tail)" stroke-width="1.6"/><circle cx="-92" cy="35" r="1.5" fill="#fff"/><animateTransform attributeName="transform" type="translate" values="750 -24;530 62;530 62" keyTimes="0;.15;1" dur="13s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0;0" keyTimes="0;.06;.15;1" dur="13s" repeatCount="indefinite"/></g>
+    <circle cx="651" cy="141" r="49" fill="#ffedba"><animate attributeName="cy" values="141;134;141" dur="26s" repeatCount="indefinite"/></circle>''')
+    for i in range(13):
+        x,y=rng.randrange(400,844),rng.randrange(102,155)
+        art.append(f'<path d="M{x} {y}l{rng.randrange(22,103)} -1" stroke="#ffbc97" opacity=".32" stroke-width="{1+i%2}"><animateTransform attributeName="transform" type="translate" values="-30 0;30 0;-30 0" dur="{35+i}s" repeatCount="indefinite"/></path>')
+    for layer,col in enumerate(['url(#mist)','#393051','#1c213e','#10182e']):
+        points=[]
+        for x in range(0,847,2):
+            h=abs(x-651)/651
+            y=169+layer*15-39*h-abs(sin(x*.018+layer*4))*21-abs(sin(x*.047+layer))*7-abs(sin(x*.13))*3+rng.uniform(-1.8,1.8)
+            if layer==1:
+                y-=max((min(62,18*b)*exp(-((x-pos)/(8+b*7))**2) for pos,b in peaks),default=0)
+            points.append(f'{x},{y:.1f}')
+        art.append(f'<polygon points="0,227 {" ".join(points)} 846,227" fill="{col}"/>')
+    art.append('<rect y="204" width="846" height="66" fill="url(#water)"/>')
+    for i in range(155):
+        y=rng.randrange(205,268)
+        sun=i<70
+        x=651+rng.gauss(0,8+(y-204)*.51) if sun else rng.randrange(846)
+        col='#ffd49e' if sun else '#b8abdf'
+        art.append(f'<path d="M{x:.1f} {y}h{rng.randrange(4,32)}" stroke="{col}" opacity=".44"><animate attributeName="opacity" values=".07;{.85 if sun else .32};.07" begin="-{i%11*.53:.2f}s" dur="{3+i%6}s" repeatCount="indefinite"/></path>')
+    for side in (0,1):
+        boundary=493 if not side else 129
+        pts=[]
+        for u in range(boundary):
+            x=846-u if side else u
+            f=1-u/boundary
+            y=240-50*f+sin(u*.032)*5
+            pts.append(f'{x},{y:.1f}')
+            if rng.random()<.23:
+                h=(6+f*rng.uniform(11,54))
+                for j in range(3):
+                    tip=y-h+j*h*.22
+                    w=h*(.075+.036*j)
+                    art.append(f'<path d="M{x} {tip:.1f}l-{w:.1f} {h*.63:.1f}h{2*w:.1f}Z" fill="#090e20"/>')
+        edge=846*side
+        art.append(f'<polygon points="{edge},270 {" ".join(pts)} {x},270" fill="#090e20"/>')
+    art.append('''<text x="36" y="81" fill="#fff8ed" font-size="53" font-weight="700" letter-spacing="-2.6">Thrishal Shetty</text>
+    <text x="39" y="110" font-size="13" font-family="monospace" letter-spacing="1.6" fill="#fff0df">FULL-STACK DEVELOPER  /  INDIA</text>''')
+    return panel(846,270,''.join(art))
 
 def refresh():
     folder=Path('artwork')
     folder.mkdir(exist_ok=True)
-    for name,svg in [('intro-knot',banner()),('calendar',feature(True)),('guide',feature(False)),('lab',gallery('lab')),('code',gallery('code')),('video',gallery('video')),('volcano-work',feature(False).replace('size="21"','size="25"').replace('size="14"','size="18"').replace('Getting started guide · Merged PR #5341','Docs · Merged PR #5341'))]:
-        (folder/(name+'.svg')).write_text(svg)
     result=query('contributionsCollection{contributionCalendar{totalContributions weeks{contributionDays{date contributionCount}}}}')
     calendar=result['contributionsCollection']['contributionCalendar']
     days={dt.date.fromisoformat(d['date']):d['contributionCount'] for w in calendar['weeks'] for d in w['contributionDays']}
     if len(days)<360: raise ValueError('Incomplete contribution calendar')
-    Path('signal.svg').write_text(render(daily_counts(days),calendar['totalContributions']))
+    days=daily_counts(days)
+    (folder/'dusk.svg').write_text(skyline(days))
+    Path('signal.svg').write_text(render(days,calendar['totalContributions']))
 
 if __name__=='__main__':
     refresh()
