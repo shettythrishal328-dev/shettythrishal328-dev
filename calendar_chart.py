@@ -183,14 +183,14 @@ def skyline(days):
         for u in range(boundary):
             x=846-u if side else u
             f=1-u/boundary
-            y=240-50*f+sin(u*.032)*5
+            y=274-85*f**.72+sin(u*.032)*5*f
             pts.append(f'{x},{y:.1f}')
             if rng.random()<.23:
-                h=(6+f*rng.uniform(11,54))
+                h=4+f*rng.uniform(12,55)
                 for j in range(3):
-                    tip=y-h+j*h*.22
-                    w=h*(.075+.036*j)
-                    art.append(f'<path d="M{x} {tip:.1f}l-{w:.1f} {h*.63:.1f}h{2*w:.1f}Z" fill="#090e20"/>')
+                    tip=y-h+j*h*.24
+                    w=h*(.085+.048*j)
+                    art.append(f'<path d="M{x} {tip:.1f}l-{w:.1f} {h*.57:.1f}h{2*w:.1f}Z" fill="#090e20"/>')
         edge=846*side
         art.append(f'<polygon points="{edge},270 {" ".join(pts)} {x},270" fill="#090e20"/>')
     art.append('''<text x="36" y="81" fill="#fff8ed" font-size="53" font-weight="700" letter-spacing="-2.6">Thrishal Shetty</text>
@@ -205,7 +205,7 @@ def refresh():
     days={dt.date.fromisoformat(d['date']):d['contributionCount'] for w in calendar['weeks'] for d in w['contributionDays']}
     if len(days)<360: raise ValueError('Incomplete contribution calendar')
     days=daily_counts(days)
-    (folder/'dusk.svg').write_text(skyline(days))
+    (folder/'horizon.svg').write_text(skyline(days))
     Path('signal.svg').write_text(render(days,calendar['totalContributions']))
 
 if __name__=='__main__':
