@@ -6,10 +6,7 @@
 
 <p align="center"><a href="https://github.com/search?q=author%3Ashettythrishal328-dev+is%3Apr+is%3Amerged&type=pullrequests">Merged pull requests</a> &nbsp; · &nbsp; <a href="https://github.com/shettythrishal328-dev/shettythrishal328-dev/blob/main/calendar_chart.py">How the landscape works</a> &nbsp; · &nbsp; <a href="https://www.linkedin.com/in/thrishalshetty/">LinkedIn</a> &nbsp; · &nbsp; <a href="https://x.com/Thrishal_Shetty">X</a> &nbsp; · &nbsp; <a href="https://www.youtube.com/@UltimateNegus">YouTube</a></p>
 
-<details>
-<summary><strong>Languages &amp; tools</strong></summary>
-
-<br>
+## Languages & tools
 
 **Languages**
 
@@ -35,5 +32,3 @@
 
 <picture><img src="https://skillicons.dev/icons?i=git,github,gitlab,githubactions,linux&amp;theme=dark" height="40" alt="Tools icons"></picture><br>
 <sub>Git · GitHub · GitLab · GitHub Actions · Linux</sub>
-
-</details>
