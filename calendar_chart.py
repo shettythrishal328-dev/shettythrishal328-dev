@@ -189,10 +189,37 @@ def feature(signal):
     body+=f'<text x="16" y="153" fill="#faf6ef" font-size="21" font-weight="bold">{name}</text><text x="16" y="177" font-size="14" fill="#cbc9c6">{desc}</text><path d="M389 153L401 141M391 141H401V151" fill="none" stroke="#eee" stroke-width="2"/>'
     return panel(418,195,body)
 
+def gallery(kind):
+    body=''
+    if kind=='lab':
+        title,caption='Knot Lab','Drag, rotate and recolor a 3D ASCII knot'
+        body='<rect width="418" height="122" fill="#131129"/>'
+        for i in range(68):
+            a=math.tau*i/68
+            x=209+99*math.sin(2*a)
+            y=61+28*math.sin(3*a)
+            angle=35*math.cos(a)
+            body+=f'<ellipse cx="{x:.1f}" cy="{y:.1f}" rx="39" ry="18" transform="rotate({angle:.1f} {x:.1f} {y:.1f})" stroke="#baacff" stroke-width="1.1" fill="none" opacity=".55"><animate attributeName="opacity" values=".28;1;.28" dur="7s" begin="-{i*7/68:.2f}s" repeatCount="indefinite"/></ellipse>'
+    elif kind=='code':
+        title,caption='Inside Signal','Python and GraphQL'
+        body='<rect width="418" height="122" fill="#e4efeb"/>'
+        for i,(txt,col) in enumerate([('for day in calendar:', '#6247a2'),('    count = day.total','#25435c'),('    plot(day, count)','#037464')]):
+            body+=f'<text xml:space="preserve" font-family="monospace" font-size="20" x="47" y="{40+i*25}" fill="{col}">{txt}</text>'
+    else:
+        title,caption='YouTube','Grew my channel to 15K subscribers'
+        body='<rect width="418" height="122" fill="#25131a"/>'
+        for i in range(62):
+            h=4+abs(math.sin(i*.31)*math.cos(i*.113))*43
+            body+=f'<rect x="{26+i*6}" y="{61-h}" width="3.6" height="{2*h}" rx="1.8" fill="#ff7784"/>'
+        body+='<circle cx="209" cy="61" r="31" fill="#fff3e5"/><path d="M201 46L224 61L201 76Z" fill="#341422"/>'
+    big=kind=='lab'
+    body+=f'<text x="16" y="154" fill="#faf6ef" font-size="{21 if big else 25}" font-weight="bold">{title}</text><text x="16" y="179" font-size="{14 if big else 18}" fill="#d2d0d1">{caption}</text><path d="M389 153L401 141M391 141H401V151" fill="none" stroke="#eee" stroke-width="2"/>'
+    return panel(418,195,body)
+
 def refresh():
     folder=Path('artwork')
     folder.mkdir(exist_ok=True)
-    for name,svg in [('intro-knot',banner()),('calendar',feature(True)),('guide',feature(False))]:
+    for name,svg in [('intro-knot',banner()),('calendar',feature(True)),('guide',feature(False)),('lab',gallery('lab')),('code',gallery('code')),('video',gallery('video')),('volcano-work',feature(False).replace('size="21"','size="25"').replace('size="14"','size="18"').replace('Getting started guide · Merged PR #5341','Docs · Merged PR #5341'))]:
         (folder/(name+'.svg')).write_text(svg)
     result=query('contributionsCollection{contributionCalendar{totalContributions weeks{contributionDays{date contributionCount}}}}')
     calendar=result['contributionsCollection']['contributionCalendar']
