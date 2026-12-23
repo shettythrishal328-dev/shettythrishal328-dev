@@ -254,42 +254,15 @@ def skyline(days):
     return panel(846,270,''.join(art))
 
 def skill_tiles(folder):
-    # Cache each icon with its caption so they wrap together on narrow screens.
-    origin='https://raw.githubusercontent.com/tandpfun/skill-icons/main/'
-    filenames={"py":"Python-Dark.svg","cpp":"CPP.svg","c":"C.svg","java":"Java-Dark.svg","js":"JavaScript.svg","ts":"TypeScript.svg","html":"HTML.svg","css":"CSS.svg","react":"React-Dark.svg","nextjs":"NextJS-Dark.svg","svg":"SVG-Dark.svg","nodejs":"NodeJS-Dark.svg","express":"ExpressJS-Dark.svg","django":"Django.svg","fastapi":"FastAPI.svg","flask":"Flask-Dark.svg","graphql":"GraphQL-Dark.svg","postgres":"PostgreSQL-Dark.svg","mysql":"MySQL-Dark.svg","mongodb":"MongoDB.svg","firebase":"Firebase-Dark.svg","git":"Git.svg","github":"Github-Dark.svg","gitlab":"GitLab-Dark.svg","githubactions":"GithubActions-Dark.svg","linux":"Linux-Dark.svg"}
-    if not (folder/'LICENSE').exists():
-        with urllib.request.urlopen(origin+'LICENSE',timeout=15) as res:
-            (folder/'LICENSE').write_bytes(res.read())
-    from xml.etree import ElementTree
-    from concurrent.futures import ThreadPoolExecutor
-    folder.mkdir(exist_ok=True)
-    skills=[["py","Python"],["cpp","C++"],["c","C"],["java","Java"],["js","JavaScript"],["ts","TypeScript"],["sql","SQL"],["html","HTML5"],["css","CSS3"],["react","React.js"],["nextjs","Next.js"],["svg","SVG"],["canvas","Canvas"],["nodejs","Node.js"],["express","Express.js"],["django","Django"],["fastapi","FastAPI"],["flask","Flask"],["graphql","GraphQL"],["postgres","PostgreSQL"],["mysql","MySQL"],["mongodb","MongoDB"],["firebase","Firebase"],["git","Git"],["github","GitHub"],["gitlab","GitLab"],["githubactions","GitHub Actions"],["linux","Linux"]]
-    symbols={
-        'sql':'<rect width="40" height="40" rx="9" fill="#155886"/><g fill="none" stroke="#fff" stroke-width="1.8"><ellipse cx="20" cy="11" rx="10" ry="4"/><path d="M10 11V29C10 35 30 35 30 29V11M10 17C10 23 30 23 30 17M10 23C10 29 30 29 30 23"/></g>',
-        'canvas':'<rect width="40" height="40" rx="9" fill="#442f74"/><rect x="7" y="8" width="26" height="24" rx="3" stroke="#fff" stroke-width="1.7" fill="none"/><circle cx="15" cy="16" r="3" fill="#ffcd86"/><path d="M9 28L16 21L20 24L26 16L31 23V30H9Z" fill="#b4a3ff"/>'}
-    def tile(pair):
-        key,label=pair
-        target=folder/(key+'.svg')
-        if target.exists():return
-        icon=symbols.get(key)
-        if not icon:
-            try:
-                with urllib.request.urlopen(origin+'icons/'+filenames[key],timeout=12) as res:
-                    data=res.read()
-                if not ElementTree.fromstring(data).tag.endswith('svg'):raise ValueError('Not an SVG')
-                source=data.decode('utf-8')
-                content=source[source.index('>',source.index('<svg'))+1:source.rindex('</svg>')]
-                box=ElementTree.fromstring(data).get('viewBox','0 0 256 256')
-                icon=f'<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="40" height="40" viewBox="{box}">{content}</svg>'
-            except Exception as err:
-                print('Unavailable skill icon',key,type(err).__name__)
-                return
-        svg=('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="78" viewBox="0 0 100 78">'
-             '<style>text{fill:#24292f}@media(prefers-color-scheme:dark){text{fill:#e6edf3}}</style>'
-             f'<g transform="translate(30 3)">{icon}</g>'
-             f'<text x="50" y="63" text-anchor="middle" font-family="Arial,sans-serif" font-size="12.5">{label}</text></svg>')
-        target.write_text(svg)
-    with ThreadPoolExecutor(max_workers=3) as pool:list(pool.map(tile,skills))
+    # Keep the original artwork and license. The README supplies accessible names.
+    icons=folder/'icons'
+    icons.mkdir(exist_ok=True)
+    for tile in folder.glob('*.svg'):
+        source=tile.read_text()
+        _,sep,body=source.partition('<g transform="translate(30 3)">')
+        if not sep: continue
+        icon=body.rsplit('</g><text',1)[0]
+        (icons/tile.name).write_text('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">'+icon+'</svg>')
 
 def refresh():
     folder=Path('artwork')
