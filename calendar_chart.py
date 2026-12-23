@@ -142,7 +142,7 @@ def banner():
     for i in range(700):
         a=tau*i/700
         x=654+37*(sin(a)+2*sin(2*a))
-        y=98+30*(cos(a)-2*cos(2*a))
+        y=123+26*(cos(a)-2*cos(2*a))
         z=41*sin(3*a)
         for u in range(round(x/5)-6,round(x/5)+7):
             for v in range(round(y/7)-4,round(y/7)+5):
@@ -192,7 +192,7 @@ def feature(signal):
 def refresh():
     folder=Path('artwork')
     folder.mkdir(exist_ok=True)
-    for name,svg in [('intro',banner()),('calendar',feature(True)),('guide',feature(False))]:
+    for name,svg in [('intro-knot',banner()),('calendar',feature(True)),('guide',feature(False))]:
         (folder/(name+'.svg')).write_text(svg)
     result=query('contributionsCollection{contributionCalendar{totalContributions weeks{contributionDays{date contributionCount}}}}')
     calendar=result['contributionsCollection']['contributionCalendar']
