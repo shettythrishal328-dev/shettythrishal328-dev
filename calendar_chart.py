@@ -3,63 +3,6 @@ import os,json,urllib.request
 from pathlib import Path
 
 
-def profile_grid(rows, heading, months, total):
-    # A README image has a single hover target. Group empty spans only.
-    import hashlib
-    folder=Path('artwork/grid')
-    folder.mkdir(parents=True, exist_ok=True)
-    used=set()
-    def image(svg, width, label='', url=''):
-        path=folder/('signal-'+hashlib.sha256(svg.encode()).hexdigest()[:16]+'.svg')
-        used.add(path)
-        path.write_text(svg)
-        img=f'<img width="{width:.5f}%" src="{path}" alt="{label}" title="{label}">'
-        if url:
-            return f'<a href="{url}" title="{label}">{img}</a>'
-        return f'<picture>{img}</picture>'
-    lines=[image(canvas(59,heading),100,f'{total:,} contributions in the last 12 months')]
-    cols=len(rows[0])
-    step=830/(cols-1)
-    for r,row in enumerate(rows):
-        chunks=[]
-        a=0
-        while a<len(row):
-            day,n,_=row[a]
-            b=a+1
-            while not n and b<len(row) and not row[b][1]:
-                b+=1
-            w=step*(b-a)
-            x=8+(a-.5)*step
-            y=63+16*r
-            body=''.join(item[2] for item in row[a:b])
-            svg=(f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="16" viewBox="{x} {y} {w} 16">'
-                 f'<rect x="{x}" y="{y}" width="{w}" height="16" fill="#0d1117"/>{body}</svg>')
-            label=url=''
-            if n:
-                suffix='th' if 11<=day.day<=13 else {1:'st',2:'nd',3:'rd'}.get(day.day%10,'th')
-                noun='contribution' if n==1 else 'contributions'
-                label=f'{n:,} {noun} on {day:%B} {day.day}{suffix}.'
-                url=f'https://{LOGIN}.github.io/{LOGIN}/?day={day}'
-            chunks.append(image(svg,99.95*(b-a)/cols,label,url))
-            a=b
-        lines.append(''.join(chunks))
-    lines.append(image(canvas(37,''.join(months)),100))
-    for path in folder.glob('signal-*.svg'):
-        if path not in used:
-            path.unlink()
-    file=Path('README.md')
-    md=file.read_text()
-    start,end='<!-- signal:start -->','<!-- signal:end -->'
-    if start in md:
-        a=md.index(start)
-        b=md.index(end,a)+len(end)
-    else:
-        a=md.rindex('<picture>',0,md.index('/signal.svg"'))
-        b=md.index('\n\n',md.index('[Explore the interactive calendar',a))
-    block=start+'\n<p>'+'<br>\n'.join(lines)+'</p>\n\n'
-    block+=f'Hover over a white dot for its daily count. Tap to open that day in the [interactive calendar ↗](https://{LOGIN}.github.io/{LOGIN}/).\n\n'+end
-    file.write_text(md[:a]+block+md[b:])
-
 def render(days, total):
     last=max(days)
     first=last-dt.timedelta(days=364)
@@ -67,9 +10,6 @@ def render(days, total):
     import math
     peak = max(3, max(days.values()))
     parts=[text('(02)',2,24,color=accent),text('SIGNAL',54,24,color=ink),text(f'{total:,} CONTRIBUTIONS  ·  LAST 12 MONTHS',844,24,anchor=1),line(40)]
-    heading=''.join(parts)
-    rows=[[] for _ in range(7)]
-    months=[]
     for i in range((last-first).days+1):
         day=first+dt.timedelta(days=i)
         x=8+830*(i//7)/((last-first).days//7)
@@ -89,18 +29,15 @@ def render(days, total):
                      f'<title>{day} · {v}</title>'
                      f'<animate attributeName="fill" values="{color};{trail};{color};{color}" {timing}/>'
                      f'<animate attributeName="r" values="{values}" {timing}/></circle>')
-        rows[i%7].append((day,v,parts[-1]))
         if day.day==1 and x<817:
             parts.append(text(day.strftime('%b').upper(),x,197,10.2))
-            months.append(text(day.strftime('%b').upper(),x,20,10.2))
-    profile_grid(rows,heading,months,total)
     return canvas(212,''.join(parts))
 
 LOGIN = "shettythrishal328-dev"
 
-def query(fields, after=None):
-    gql = 'query($who:String!,$cursor:String){user(login:$who){' + fields + '}}'
-    variables = {'who': LOGIN, 'cursor': after}
+def query(fields):
+    gql = 'query($who:String!){user(login:$who){' + fields + '}}'
+    variables = {'who': LOGIN}
     req = urllib.request.Request('https://api.github.com/graphql',
         json.dumps({'query':gql,'variables':variables}).encode(),
         {'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Content-Type':'application/json'})
@@ -109,16 +46,6 @@ def query(fields, after=None):
     if result.get('errors'):
         raise ValueError(result['errors'])
     return result['data']['user']
-
-def pages(field):
-    after = None
-    while True:
-        data = query(field, after)
-        yield data
-        page = data['items']['pageInfo']
-        if not page['hasNextPage']:
-            return
-        after = page['endCursor']
 
 import io, math, re
 from fontTools.ttLib import TTFont
@@ -134,8 +61,6 @@ def face(path):
     return font.getGlyphSet(),font.getBestCmap(),font['head'].unitsPerEm
 
 mono=face('jetbrainsmono/JetBrainsMono%5Bwght%5D.ttf')
-roman=face('instrumentserif/InstrumentSerif-Regular.ttf')
-italic=face('instrumentserif/InstrumentSerif-Italic.ttf')
 ink='#e6edf3'
 muted='#8b949e'
 accent='#ff5c35'
@@ -160,171 +85,6 @@ def canvas(h,body):
     return f'<svg xmlns="http://www.w3.org/2000/svg" width="846" height="{h}" viewBox="0 0 846 {h}"><rect width="846" height="{h}" fill="#0d1117"/>{body}</svg>'
 
 def line(y):return f'<path d="M0 {y}H846" stroke="#30363d"/>'
-
-def counters(total, opened, merged, projects):
-    body=''
-    for x,label,value in [(2,'CONTRIBUTIONS · 1Y',total),(231,'PUBLIC PRS',opened),(440,'MERGED PRS',merged),(652,'PROJECTS',projects)]:
-        body+=text(label,x,23)+text(f'{value:,}',x,68,42,roman,ink)
-    return canvas(88,body)
-
-def hero():
-    body=text('OPEN SOURCE',2,22)+text('BUILDING IN PUBLIC',844,22,anchor=1)+line(40)
-    body+='<circle cx="670" cy="18" r="3.5" fill="#ff5c35"><animate attributeName="opacity" values="1;.3;1" dur="3s" repeatCount="indefinite"/></circle>'
-    body+=text('Thrishal',3,180,151,roman,ink,limit=500)+text('Shetty',3,303,144,italic,ink,limit=475)
-    body+=text('Curiosity drives what I build.',3,365,29,italic)+text('20.59° N  78.96° E  INDIA',688,365,10.7,anchor=.5)+line(397)
-    body+='<circle cx="688" cy="200" r="132" fill="none" stroke="#30363d"/>'
-    # Orthographic projection. The visible hemisphere travels right to left.
-    tilt=math.radians(22)
-    ct,st=math.cos(tilt),math.sin(tilt)
-    period=28
-    samples=64
-    def orbit(lat,lon,marker=False):
-        frames=[]
-        ring=math.cos(lat)
-        north=math.sin(lat)
-        for j in range(samples+1):
-            angle=lon-math.tau*j/samples
-            east=ring*math.sin(angle)
-            near=ring*math.cos(angle)
-            depth=(1+north*st+near*ct)/2
-            frames.append((688+131*east,200+131*(near*st-north*ct),
-                           .06+.94*depth**1.6,1.77*(.45+.75*depth)))
-        tracks=[]
-        for attr,values in zip(('cx','cy','opacity','r'),zip(*frames)):
-            if marker and attr=='r':
-                continue
-            data=';'.join(f'{v:.2f}' for v in values)
-            tracks.append(f'<animate attributeName="{attr}" dur="{period}s" repeatCount="indefinite" values="{data}"/>')
-        x,y,opacity,r=frames[0]
-        pos=f'cx="{x:.2f}" cy="{y:.2f}" opacity="{opacity:.2f}"'
-        movement=''.join(tracks)
-        if marker:
-            return (f'<circle {pos} r="2.6" fill="{accent}">{movement}</circle>'
-                    f'<g><animate attributeName="opacity" values=".7;0" dur="2.4s" repeatCount="indefinite"/>'
-                    f'<circle {pos} r="3" stroke="{accent}" fill="none">{movement}'
-                    '<animate attributeName="r" values="3;14" dur="2.4s" repeatCount="indefinite"/></circle></g>')
-        return f'<circle {pos} r="{r:.2f}" fill="{ink}">{movement}</circle>'
-    for i in range(-6,7):
-        lat=math.radians(i*12)
-        count=round(34*math.cos(lat))
-        for j in range(count):
-            body+=orbit(lat,math.tau*(j+.5*(i%2))/count)
-    return canvas(400,body+orbit(math.radians(20.59),math.radians(90-(78.96-20)),True))
-
-def record():
-    body=text('(01)',2,27,color=accent)+text('RECORD',54,27,color=ink)+text('2025 — NOW',844,27,anchor=1)+line(43)
-    rows=[('Finalist','Smart India Hackathon','2025','Reached the national finals with my team.',148),('Contributor','Volcano','MERGED','Revised the getting started guide in PR #5341.',190),('Creator','YouTube','VIDEO','Grew my channel to 15K subscribers.',148)]
-    for i,(title,org,tag,desc,x) in enumerate(rows):
-        y=88+i*92
-        body+=text(f'0{i+1}',2,y)+text(title,54,y,31,roman,ink,limit=x-64)+text(org,x,y,31,italic)+text(tag,844,y,anchor=1)
-        body+=text(desc,54,y+27,14,tracking=.1)+line(y+45)
-    return canvas(136+92*len(rows),body)
-
-def footer():
-    phrase=text('Built in India',6,64,46,italic,ink)+text('Curiosity drives what I build.',289,64,46,italic,ink,limit=470)
-    phrase+='<circle cx="246" cy="51" r="6" fill="#ff5c35"/><circle cx="804" cy="51" r="6" fill="#ff5c35"/>'
-    body='<g><animateTransform attributeName="transform" type="translate" from="0 0" to="-846 0" dur="24s" repeatCount="indefinite"/>'+phrase+'<g transform="translate(846 0)">'+phrase+'</g></g>'
-    return canvas(148,line(1)+body+line(100)+text('THRISHAL SHETTY',2,129,10.5)+text('GITHUB.COM/SHETTYTHRISHAL328-DEV',844,129,10.5,anchor=1))
-
-
-def console_panel():
-    body='<rect x="1" y="1" width="844" height="76" rx="9" fill="#10161d" stroke="#30363d"/>'
-    body+=text('~/thrishal',19,32,14,color=muted,tracking=0)+text('$',119,32,16,color=accent)
-    commands=[('whoami','Thrishal Shetty  /  Web developer and open source contributor'),('ls interests','Full-stack development   /   Systems   /   Open source'),('cat philosophy.md','Curiosity drives what I build.')]
-    for i,(cmd,answer) in enumerate(commands):
-        width=9*len(cmd)
-        body+=f'<g opacity="{int(i==0)}"><animate attributeName="opacity" calcMode="discrete" values="1;0;0" keyTimes="0;0.333333;1" begin="{i*6}s" dur="18s" repeatCount="indefinite"/>'
-        body+=text(cmd,141,32,15,color=ink,tracking=0)+text(f'0{i+1} / 03',824,31,11,anchor=1)
-        steps=';'.join(str(141+9*k) for k in range(len(cmd)+1))+f';{141+width}'
-        times=';'.join(f'{k*.012:.3f}' for k in range(len(cmd)+1))+';1'
-        body+=f'<g><animateTransform attributeName="transform" type="translate" values="{steps}" keyTimes="{times}" calcMode="discrete" begin="{i*6}s" dur="18s" repeatCount="indefinite"/><rect y="12" width="240" height="26" fill="#10161d"/><rect y="18" width="7" height="16" fill="{accent}"><animate attributeName="opacity" values="1;1;0;0" dur="1.2s" repeatCount="indefinite"/></rect></g>'
-        body+=f'<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;{len(cmd)*.012:.3f};{len(cmd)*.012+.025:.3f};1" begin="{i*6}s" dur="18s" repeatCount="indefinite"/>'+text(answer,19,59,14,color='#bfc9d4',tracking=.15)+'</g></g>'
-    return canvas(78,body)
-
-def tech_stack(mobile=False):
-    rows=[
-        ('Languages',['C/C++','JavaScript','TypeScript','SQL'],'M7 5L1 11L7 17M15 5L21 11L15 17M13 2L9 20'),
-        ('Backend & Systems',['Node.js','Express.js'],'M2 3H20V10H2ZM2 13H20V20H2ZM5 6.5H7M5 16.5H7'),
-        ('Frontend',['React.js','Next.js'],'M2 3H20V19H2ZM2 8H20M8 8V19M5 5.5H6'),
-        ('Databases',['MongoDB','PostgreSQL'],'M3 5C3 0 19 0 19 5S3 10 3 5V17C3 22 19 22 19 17V5M3 11C3 16 19 16 19 11')]
-    width=420 if mobile else 846
-    step=83 if mobile else 55
-    body=''
-    for i,(name,items,path) in enumerate(rows):
-        y=i*step+(31 if mobile else 35)
-        body+=f'<path transform="translate(4 {y-18})" d="{path}" fill="none" stroke="{accent}" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>'
-        body+=text(name,42,y,25,roman,ink)
-        x=5 if mobile else 287
-        size=15 if mobile else 16
-        baseline=y+31 if mobile else y-2
-        for j,item in enumerate(items):
-            if j:
-                gap=15 if mobile else 22
-                body+=f'<circle cx="{x+gap}" cy="{baseline-5}" r="1.8" fill="#697786"/>'
-                x+=gap*2
-            body+=text(item,x,baseline,size,color='#cdd6e1',tracking=0)
-            x+=len(item)*size*.6
-        body+=f'<path d="M0 {(i+1)*step}H{width}" stroke="#252d37"/>'
-    height=step*len(rows)+1
-    return f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}"><rect width="100%" height="100%" fill="#0d1117"/>{body}</svg>'
-
-def ribbon():
-    icons=[('Python','M2 10V7Q2 4 5 4H12V1H6M18 10V13Q18 16 15 16H8V19H14M5 10H15'),('GraphQL','M10 1L2 6V15L10 19L18 15V6ZM10 1L2 15H18Z'),('Git','M10 1L19 10L10 19L1 10ZM6 5L10 9V15M10 9H15'),('GitLab','M1 11L4 2L7 9H13L16 2L19 11L10 19ZM1 11L7 9L10 19L13 9L19 11'),('SVG','M1 11Q10 -7 19 11Q10 27 1 11ZM10 7V15M6 11H14'),('GitHub Actions','M7 5A3 3 0 1 1 1 5A3 3 0 1 1 7 5M4 8V15H9M10 14L13 17L19 9'),('HTML','M6 4L1 10L6 16M14 4L19 10L14 16M12 2L8 18'),('CSS','M2 2H18L16 16L10 19L4 16ZM6 7H14L13 13L10 14L7 13')]
-    group=''
-    x=0
-    for label,path in icons:
-        group+=f'<g transform="translate({x} 18)"><path d="{path}" fill="none" stroke="#c6ced7" stroke-width="1.5" stroke-linejoin="round"/></g>'+text(label,x+30,33,14,color=ink,tracking=.2)
-        x+=round(8.6*len(label))+79
-        group+=f'<circle cx="{x-25}" cy="28" r="2" fill="{accent}"/>'
-    return canvas(56,f'<defs><linearGradient id="shade"><stop stop-color="#0d1117"/><stop offset=".07" stop-color="#0d1117" stop-opacity="0"/><stop offset=".93" stop-color="#0d1117" stop-opacity="0"/><stop offset="1" stop-color="#0d1117"/></linearGradient></defs><g><animateTransform attributeName="transform" type="translate" from="0 0" to="-{x} 0" dur="72s" repeatCount="indefinite"/>{group}<g transform="translate({x} 0)">{group}</g></g><rect width="846" height="56" fill="url(#shade)"/>')
-
-def project_card(volcano):
-    title,tag,subtitle=('Volcano','MERGED  /  #5341','Getting started guide') if volcano else ('Signal','INTERACTIVE','Explore daily GitHub contributions')
-    art='<rect width="420" height="172" fill="#0d1117"/><rect x="1" y="1" width="418" height="170" rx="9" fill="#10161d" stroke="#30363d"/>'
-    if volcano:
-        for i in range(19):
-            y=24+i*3.7
-            w=15+i*8.3
-            art+=f'<path d="M{222-w} {y}q{w*.6} -15 {w} -4t{w} 4" stroke="{accent if i<4 else muted}" opacity="{1-i*.038:.2f}" fill="none"/>'
-        art+='<ellipse cx="222" cy="17" rx="13" ry="3" fill="#ff5c35"/>'
-    else:
-        for i in range(39):
-            x=20+10*i
-            height=1+round(3*math.exp(-((i-19)/12)**2)*(.5+.5*math.cos(i*.69)))
-            for j in range(-4,5):
-                lit=abs(j)<height
-                radius=2.5 if lit else 1.15
-                color=ink if lit else '#35404c'
-                art+=f'<circle cx="{x}" cy="{53+j*9}" fill="{color}" r="{radius}">'
-                if lit:
-                    art+=f'<animate attributeName="fill" values="{color};{accent};{color};{color}" keyTimes="0;.06;.22;1" begin="{i*.095:.3f}s" dur="5s" repeatCount="indefinite"/>'
-                art+='</circle>'
-    art+=text(title,17,133,32,roman,ink)+text(tag,401,129,11,color=accent,anchor=1,tracking=1)+text(subtitle,18,155,13,color='#b9c4d0',tracking=.2)
-    return '<svg xmlns="http://www.w3.org/2000/svg" width="420" height="172" viewBox="0 0 420 172">'+art+'</svg>'
-
-def activity(days,prs):
-    last=max(days)
-    week=sum(days.get(last-dt.timedelta(days=i),0) for i in range(7))
-    cursor=last if days[last] else last-dt.timedelta(days=1)
-    streak=0
-    while days.get(cursor):
-        streak+=1
-        cursor-=dt.timedelta(days=1)
-    active=sum(1 for value in days.values() if value)
-    latest=max((pr for pr in prs if pr['mergedAt']),key=lambda pr:pr['mergedAt'],default=None)
-    merge=latest['repository']['name']+' #'+str(latest['number']) if latest else 'None yet'
-    body=line(2)+line(90)
-    for x,label,value,limit in [(2,'LAST 7 DAYS',f'{week} contribution'+('s' if week!=1 else ''),190),(215,'ACTIVE STREAK',f'{streak} day'+('s' if streak!=1 else ''),144),(380,'ACTIVE DAYS · 1Y',str(active),232),(637,'LATEST MERGE',merge,204)]:
-        body+=text(label,x,29,11.4)+text(value,x,65,27,roman,ink,limit=limit)
-    return canvas(94,body)
-
-def art():
-    folder=Path('artwork')
-    folder.mkdir(exist_ok=True)
-    for name,body in [('terminal',console_panel()),('tools',ribbon()),('stack',tech_stack()),('stack-mobile',tech_stack(True)),('volcano',project_card(True)),('signal-card',project_card(False))]:
-        (folder/(name+'.svg')).write_text(body)
-    for name,body in [('hero',hero()),('record',record()),('footer',footer()),('skills',canvas(50,text('(03)',2,30,color=accent)+text('TECH STACK',54,30,color=ink)+line(47))),('links',canvas(50,text('(04)',2,30,color=accent)+text('ELSEWHERE',54,30,color=ink)+line(47)))]:
-        (folder/(name+'.svg')).write_text(body)
 
 def daily_counts(days):
     # GitHub's profile can assign a contribution to a different day than GraphQL.
@@ -370,38 +130,75 @@ def daily_counts(days):
         days[left]=0
     return days
 
+def panel(w,h,body):
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" font-family="Arial, sans-serif">'
+            f'<defs><clipPath id="frame"><rect width="{w}" height="{h}" rx="13"/></clipPath></defs>'
+            f'<g clip-path="url(#frame)"><rect width="{w}" height="{h}" fill="#101012"/>{body}</g></svg>')
+
+def banner():
+    # Rasterise a trefoil tube into a depth-buffered grid of characters.
+    from math import sin, cos, tau, sqrt
+    cells={}
+    for i in range(700):
+        a=tau*i/700
+        x=654+37*(sin(a)+2*sin(2*a))
+        y=98+30*(cos(a)-2*cos(2*a))
+        z=41*sin(3*a)
+        for u in range(round(x/5)-6,round(x/5)+7):
+            for v in range(round(y/7)-4,round(y/7)+5):
+                dx,dy=(u*5-x)/26,(v*7-y)/22
+                if dx*dx+dy*dy>=1: continue
+                dz=sqrt(1-dx*dx-dy*dy)
+                depth=z+26*dz
+                light=max(0,min(1,.26-.29*dx-.48*dy+.31*dz+depth*.002))
+                if depth>cells.get((u,v),(-100,))[0]:cells[u,v]=(depth,light)
+    dots=''.join(f'<circle cx="{x}" cy="{y}" r=".8" fill="#41332c"/>' for x in range(439,846,16) for y in range(8,226,16))
+    art=dots+'<g font-family="monospace" font-size="8.4" text-anchor="middle">'
+    for k,color in enumerate(['#754732','#b9754c','#e99b65','#ffc58e','#ffe3bd','#fff6df']):
+        art+=f'<g fill="{color}">'
+        for (u,v),(_,b) in cells.items():
+            if int(b*5.999)==k:
+                art+=f'<text x="{u*5}" y="{v*7+3}">{".:-=+*#%@"[round(b*8)]}</text>'
+        art+=f'<animate attributeName="opacity" values="1;.62;1" dur="6s" begin="-{k*.68}s" repeatCount="indefinite"/></g>'
+    art+='</g><text x="38" y="113" font-size="55" letter-spacing="-2.8" font-weight="700" fill="#faf6ef">Thrishal Shetty</text>'
+    art+='<path d="M48 158Q34 144 42 139A9 9 0 0 1 54 139Q62 144 48 158Z" fill="none" stroke="#e9b68d" stroke-width="1.8"/><circle cx="48" cy="145" r="2.7" fill="#e9b68d"/><text x="68" y="154" font-size="19" fill="#c7c3c0">India</text>'
+    return panel(846,222,art)
+
+def feature(signal):
+    import random
+    rng=random.Random(42)
+    if signal:
+        name,desc='Signal','Explore my GitHub contributions by day'
+        body='<rect width="418" height="122" fill="#10242d"/>'
+        for i in range(44):
+            for j in range(11):
+                v=math.sin(i*.22+j*.39)+math.cos(i*.33-j*.27)
+                r=.8+2.9*(v+2)/4
+                c=['#20424a','#366674','#58a4ab','#9de7dd','#defff1'][int((v+2)*1.249)]
+                body+=f'<circle cx="{6+i*9.45:.1f}" cy="{9+j*10.25}" r="{r:.1f}" fill="{c}"/>'
+    else:
+        name,desc='Volcano','Getting started guide · Merged PR #5341'
+        body='<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#823f45"/><stop offset="1" stop-color="#ffb77a"/></linearGradient></defs><rect width="418" height="122" fill="url(#sky)"/><circle cx="273" cy="72" r="49" fill="#ffe1a4"/>'
+        for i,col in enumerate(['#ad5746','#73363b','#452730','#241d26']):
+            pts=[]
+            for x in range(0,421,3):
+                y=78+12*i+7*math.sin(x*.043+i)+10*math.cos(x*.022+2*i)+rng.uniform(-2,2)
+                if i==1:y-=52*max(0,1-abs(x-184)/84)
+                pts.append(f'{x},{min(122,y):.1f}')
+            body+=f'<polygon points="0,122 {" ".join(pts)} 420,122" fill="{col}"/>'
+    body+=f'<text x="16" y="153" fill="#faf6ef" font-size="21" font-weight="bold">{name}</text><text x="16" y="177" font-size="14" fill="#cbc9c6">{desc}</text><path d="M389 153L401 141M391 141H401V151" fill="none" stroke="#eee" stroke-width="2"/>'
+    return panel(418,195,body)
+
 def refresh():
-    art()
-    projects=set()
-    for data in pages("""items:repositories(first:100, after:$cursor, ownerAffiliations:[OWNER], privacy:PUBLIC, isFork:false){
-        nodes{nameWithOwner} pageInfo{hasNextPage endCursor}}
-        contributionsCollection{contributionCalendar{totalContributions weeks{contributionDays{date contributionCount}}}}"""):
-        calendar=data['contributionsCollection']['contributionCalendar']
-        projects.update(r['nameWithOwner'].lower() for r in data['items']['nodes'])
-    public_prs=[]
-    opened=merged=0
-    for data in pages("""items:pullRequests(first:100,after:$cursor){
-        nodes{merged mergedAt number repository{name nameWithOwner isPrivate isFork}} pageInfo{hasNextPage endCursor}}"""):
-        for pr in data['items']['nodes']:
-            repo=pr['repository']
-            if repo['isPrivate']:
-                continue
-            public_prs.append(pr)
-            opened+=1
-            merged+=int(pr['merged'])
-            name=repo['nameWithOwner'].lower()
-            if not (repo['isFork'] and name.startswith(LOGIN+'/')):
-                projects.add(name)
-    projects.discard(LOGIN+'/'+LOGIN)
+    folder=Path('artwork')
+    folder.mkdir(exist_ok=True)
+    for name,svg in [('intro',banner()),('calendar',feature(True)),('guide',feature(False))]:
+        (folder/(name+'.svg')).write_text(svg)
+    result=query('contributionsCollection{contributionCalendar{totalContributions weeks{contributionDays{date contributionCount}}}}')
+    calendar=result['contributionsCollection']['contributionCalendar']
     days={dt.date.fromisoformat(d['date']):d['contributionCount'] for w in calendar['weeks'] for d in w['contributionDays']}
-    if len(days)<360:
-        raise ValueError('Incomplete calendar')
-    days=daily_counts(days)
-    Path('artwork/activity.svg').write_text(activity(days,public_prs))
-    totals=(calendar['totalContributions'],opened,merged,len(projects))
-    print("Contributions, public PRs, merged PRs, projects:",totals)
-    Path('stats.svg').write_text(counters(*totals))
-    Path('signal.svg').write_text(render(days, totals[0]))
+    if len(days)<360: raise ValueError('Incomplete contribution calendar')
+    Path('signal.svg').write_text(render(daily_counts(days),calendar['totalContributions']))
 
 if __name__=='__main__':
     refresh()
