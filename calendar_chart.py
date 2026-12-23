@@ -135,6 +135,51 @@ def panel(w,h,body):
             f'<defs><clipPath id="frame"><rect width="{w}" height="{h}" rx="13"/></clipPath></defs>'
             f'<g clip-path="url(#frame)"><rect width="{w}" height="{h}" fill="#101012"/>{body}</g></svg>')
 
+def night(value='1;1;0;0;1'):
+    return f'<animate attributeName="opacity" values="{value}" keyTimes="0;.28;.49;.73;1" dur="32s" repeatCount="indefinite"/>'
+
+def constellation():
+    # Project a tubular trefoil. Shade the visible surface with ASCII glyphs.
+    from math import sin,cos,tau,sqrt
+    grid={}
+    path=[]
+    for i in range(480):
+        a=tau*i/480
+        x=651+21*(sin(a)+2*sin(2*a))
+        y=90+18*(cos(a)-2*cos(2*a))
+        z=25*sin(3*a)
+        path.append(f'{x:.1f},{y:.1f}')
+        for u in range(round(x/3.5)-4,round(x/3.5)+5):
+            for v in range(round(y/5)-3,round(y/5)+4):
+                dx,dy=(u*3.5-x)/13,(v*5-y)/12
+                if dx*dx+dy*dy>=1: continue
+                dz=sqrt(1-dx*dx-dy*dy)
+                depth=z+13*dz
+                b=max(0,min(.999,.31-.32*dx-.41*dy+.32*dz+depth*.004))
+                if depth>grid.get((u,v),(-99,))[0]:grid[u,v]=(depth,b)
+    out=['''<g><defs>
+    <linearGradient id="midnight" x2="0" y2="1"><stop stop-color="#050920"/><stop offset=".45" stop-color="#142950"/><stop offset=".73" stop-color="#377891"/><stop offset="1" stop-color="#a796da"/></linearGradient>
+    <radialGradient id="aura"><stop stop-color="#4b8aaa"/><stop offset="1" stop-color="#34509a" stop-opacity="0"/></radialGradient>
+    <radialGradient id="spark"><stop stop-color="#fff"/><stop offset=".25" stop-color="#8dfffa" stop-opacity=".7"/><stop offset="1" stop-color="#9ee7ff" stop-opacity="0"/></radialGradient></defs>
+    <rect width="846" height="192" fill="url(#midnight)"/><ellipse cx="651" cy="85" rx="180" ry="126" fill="url(#aura)"/>''',night()]
+    for i in range(30):
+        y=24+i*3
+        col='#71ffda' if i<16 else '#b297ff'
+        out.append(f'<path d="M340 {y} Q440 {y+75} 532 {y+14}T866 {y+40}" fill="none" stroke="{col}" stroke-width="3.7" opacity="{.01+.094*sin(i*.105)**2:.3f}"><animateTransform attributeName="transform" type="translate" values="-15 0;20 -14;-15 0" begin="-{i*.19:.2f}s" dur="18s" repeatCount="indefinite"/></path>')
+    out.append('</g>')
+    sky=''.join(out)
+    out=['''<g><g><animateTransform attributeName="transform" type="translate" values="0 0;0 -5;0 0" dur="12s" repeatCount="indefinite"/>
+    <g fill="none" stroke="#bdedff" transform="rotate(-19 651 82)"><ellipse cx="651" cy="82" rx="111" ry="35" opacity=".3" stroke-dasharray="1 4"/><ellipse cx="651" cy="82" rx="119" ry="40" stroke-width=".6" opacity=".24"/></g><g font-family="monospace" font-size="6.1" text-anchor="middle">''']
+    for k,color in enumerate(['#4787a4','#6ec1da','#96ebf3','#bffff5','#e4fffb','#fff7d4']):
+        out.append(f'<g fill="{color}">')
+        for (u,v),(_,b) in grid.items():
+            if int(b*6)==k:
+                out.append(f'<text x="{u*3.5}" y="{v*5+2}">{".:-=+*#%@"[round(b*8)]}</text>')
+        out.append(f'<animate attributeName="opacity" values="1;.65;1" dur="6s" begin="-{k*.71}s" repeatCount="indefinite"/></g>')
+    orbit='M'+'L'.join(path)+'Z'
+    out.append(f'</g><g><circle r="14" fill="url(#spark)"/><circle r="2.4" fill="#fff"/><animateMotion path="{orbit}" dur="14s" repeatCount="indefinite"/></g></g>'+night()+'</g>')
+    return sky,''.join(out)
+
 def skyline(days):
     # One sample per day on the middle ridge. Fixed seed keeps the sky stable.
     import random
@@ -151,16 +196,19 @@ def skyline(days):
     <linearGradient id="tail"><stop stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff2cf"/></linearGradient></defs>
     <rect width="846" height="270" fill="url(#dusk)"/>
     <ellipse cx="651" cy="157" rx="291" ry="173" fill="url(#glow)"/>''']
+    sky,knot=constellation()
+    art.append(sky)
     for i in range(146):
         x,y=rng.randrange(846),rng.randrange(139)
         if x<424 and 29<y<132:continue
         a=rng.uniform(.22,.88)
         art.append(f'<circle cx="{x}" cy="{y}" r="{rng.uniform(.32,1.04):.2f}" opacity="{a:.2f}" fill="#fff9dc"><animate attributeName="opacity" values="{a:.2f};.13;{a:.2f}" begin="-{i%9}s" dur="{4+i%6}s" repeatCount="indefinite"/></circle>')
     art.append('''<g opacity="0"><path d="M0 0L-92 35" stroke="url(#tail)" stroke-width="1.6"/><circle cx="-92" cy="35" r="1.5" fill="#fff"/><animateTransform attributeName="transform" type="translate" values="750 -24;530 62;530 62" keyTimes="0;.15;1" dur="13s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0;0" keyTimes="0;.06;.15;1" dur="13s" repeatCount="indefinite"/></g>
-    <circle cx="651" cy="141" r="49" fill="#ffedba"><animate attributeName="cy" values="141;134;141" dur="26s" repeatCount="indefinite"/></circle>''')
+    <circle cx="651" cy="141" r="49" fill="#ffedba" opacity="0"><animate attributeName="cy" values="210;210;138;132;210" keyTimes="0;.28;.49;.73;1" dur="32s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;.28;.49;.73;1" dur="32s" repeatCount="indefinite"/></circle>''')
     for i in range(13):
         x,y=rng.randrange(400,844),rng.randrange(102,155)
         art.append(f'<path d="M{x} {y}l{rng.randrange(22,103)} -1" stroke="#ffbc97" opacity=".32" stroke-width="{1+i%2}"><animateTransform attributeName="transform" type="translate" values="-30 0;30 0;-30 0" dur="{35+i}s" repeatCount="indefinite"/></path>')
+    art.append(knot)
     for layer,col in enumerate(['url(#mist)','#393051','#1c213e','#10182e']):
         points=[]
         for x in range(0,847,2):
@@ -171,12 +219,20 @@ def skyline(days):
             points.append(f'{x},{y:.1f}')
         art.append(f'<polygon points="0,227 {" ".join(points)} 846,227" fill="{col}"/>')
     art.append('<rect y="204" width="846" height="66" fill="url(#water)"/>')
+    art.append('<g><rect y="204" width="846" height="66" fill="url(#midnight)" transform="translate(0 474) scale(1 -1)"/>'+night()+'</g>')
     for i in range(155):
         y=rng.randrange(205,268)
         sun=i<70
         x=651+rng.gauss(0,8+(y-204)*.51) if sun else rng.randrange(846)
         col='#ffd49e' if sun else '#b8abdf'
         art.append(f'<path d="M{x:.1f} {y}h{rng.randrange(4,32)}" stroke="{col}" opacity=".44"><animate attributeName="opacity" values=".07;{.85 if sun else .32};.07" begin="-{i%11*.53:.2f}s" dur="{3+i%6}s" repeatCount="indefinite"/></path>')
+    art.append('<g><rect y="204" width="846" height="66" fill="#0e2952" opacity=".5"/>'+night())
+    light_rng=random.Random(44)
+    for j in range(60):
+        y=light_rng.randrange(206,269)
+        x=651+light_rng.gauss(0,15+(y-206)*.42)
+        art.append(f'<path d="M{x:.1f} {y}h{light_rng.randrange(2,17)}" stroke="#7eeeff"><animate attributeName="opacity" values=".04;.72;.04" begin="-{j*.17:.2f}s" dur="{4+j%5}s" repeatCount="indefinite"/></path>')
+    art.append('</g>')
     for side in (0,1):
         boundary=493 if not side else 129
         pts=[]
@@ -205,7 +261,7 @@ def refresh():
     days={dt.date.fromisoformat(d['date']):d['contributionCount'] for w in calendar['weeks'] for d in w['contributionDays']}
     if len(days)<360: raise ValueError('Incomplete contribution calendar')
     days=daily_counts(days)
-    (folder/'horizon.svg').write_text(skyline(days))
+    (folder/'afterglow.svg').write_text(skyline(days))
     Path('signal.svg').write_text(render(days,calendar['totalContributions']))
 
 if __name__=='__main__':
