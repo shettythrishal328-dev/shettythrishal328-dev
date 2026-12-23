@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Knot Lab · Thrishal Shetty</title>
+<style>
+*{box-sizing:border-box}body{background:#101012;color:#faf6ef;font:15px system-ui;margin:auto;max-width:1060px;padding:0 5vw}header,footer,section{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{margin:5vh 0 2vh}a{color:#ffc696;text-decoration:none}h1{font-size:clamp(34px,6vw,62px);letter-spacing:-.055em;margin:0}small,footer,button,label{font:13px monospace;color:#bbb}main{border:1px solid #373538;border-radius:18px;overflow:hidden;background:#0b0b0e}canvas{width:100%;height:clamp(270px,54vh,620px);display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}section{padding:16px;border-top:1px solid #302d2c;justify-content:center}button{padding:10px 13px;border:1px solid #454047;background:none;border-radius:20px;cursor:pointer;color:#f7ede2}button[aria-pressed=true]{background:#ffd3a6;color:#181412;border-color:transparent}input{accent-color:#ffb67c;vertical-align:middle;width:98px}footer{margin:20px 0 35px;line-height:1.6}#hint{color:#aba6a5;margin:8px 0 18px}button:hover{border-color:#ffd3a6}
+</style>
+<header><h1>Knot Lab</h1><a href="https://github.com/shettythrishal328-dev">Thrishal Shetty ↗</a></header>
+<p id="hint">Drag to rotate the knot. Pick a shape or change the speed.</p>
+<main><canvas aria-label="A three-dimensional curve drawn with ASCII characters. Use the arrow keys to rotate." tabindex="0"></canvas>
+<section><button aria-pressed="true">Trefoil</button><button aria-pressed="false">Cinquefoil</button><button aria-pressed="false">Torus</button><button id="play">Pause</button><label>Speed <input type="range" min="0.1" max="2" value="0.55" step="0.05"></label><button id="color">Change color</button></section></main>
+<footer><span>Each character represents a point on a shaded tube. Brighter surfaces get denser characters.</span><a href="https://github.com/shettythrishal328-dev/shettythrishal328-dev/blob/main/docs/knot.html">View source ↗</a></footer>
+<script>
+const c=document.querySelector('canvas'),ctx=c.getContext('2d'),buttons=[...document.querySelectorAll('button')],speed=document.querySelector('input'),play=buttons[3];
+const {sin,cos,PI,sqrt}=Math,palettes=[['#8e5035','#c37b50','#ed9e69','#ffd3a0','#fff4d8'],['#216972','#36a2b0','#60d5ce','#9deee5','#effffb'],['#583f91','#9965cc','#cb9aff','#e1caff','#fff6ff']];
+let mode=0,color=0,xrot=.27,yrot=0,drag=null,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,last=0,dirty=true,W,H,unit,cols,rows,z,light;
+function resize(){W=c.clientWidth;H=c.clientHeight;let d=Math.min(2,devicePixelRatio);c.width=W*d;c.height=H*d;ctx.scale(d,d);unit=Math.max(4,Math.min(W,H)/84);cols=Math.ceil(W/unit);rows=Math.ceil(H/(1.45*unit));z=new Float32Array(cols*rows);light=new Float32Array(z.length);ctx.font='bold '+unit*1.56+'px monospace';ctx.textAlign='center';ctx.textBaseline='middle';dirty=true}
+new ResizeObserver(resize).observe(c);resize();
+function render(){z.fill(-99);let scale=Math.min(W,H)*.136,rad=scale*(mode===1?.26:.39),rx=rad/unit,ry=rx/1.45;
+for(let k=0;k<850;k++){
+ let t=2*PI*k/850,n=mode===1?5:3,a=mode===2?t:2*t,r=mode===2?2.26:1.95+.85*cos(n*t),X=r*cos(a),Y=r*sin(a),Z=mode===2?0:.95*sin(n*t);
+ let u=X*cos(yrot)+Z*sin(yrot),v=Z*cos(yrot)-X*sin(yrot),h=Y*cos(xrot)-v*sin(xrot),depth=v*cos(xrot)+Y*sin(xrot);
+ let cx=(W/2+scale*u)/unit,cy=(H/2+scale*h)/(1.45*unit);
+ for(let j=Math.max(0,Math.ceil(cy-ry));j<=cy+ry&&j<rows;j++)for(let i=Math.max(0,Math.ceil(cx-rx));i<=cx+rx&&i<cols;i++){
+ let dx=(i-cx)/rx,dy=(j-cy)/ry,q=1-dx*dx-dy*dy;if(q<0)continue;let dz=sqrt(q),d=depth+dz*rad/scale,index=j*cols+i;
+ if(d>z[index]){z[index]=d;light[index]=Math.max(0,Math.min(.999,.29+.41*dz-.29*dx-.48*dy+.045*d))}
+ }}
+ctx.clearRect(0,0,W,H);for(let i=0;i<z.length;i++){if(z[i]===-99)continue;let b=light[i];ctx.fillStyle=palettes[color][Math.floor(b*5)];ctx.fillText('.:-=+*#%@'[Math.floor(b*9)],i%cols*unit,Math.floor(i/cols)*unit*1.45)} }
+function loop(time){if(time-last>=32){if(playing&&!drag){yrot+=Math.min(70,time-last)*Number(speed.value)*.001;dirty=true}last=time;if(dirty){render();dirty=false}}requestAnimationFrame(loop)}
+function label(){play.textContent=playing?'Pause':'Play'}label();play.onclick=()=>{playing=!playing;label()};buttons[4].onclick=()=>{color=(color+1)%3;dirty=true};buttons.slice(0,3).forEach((button,i)=>button.onclick=()=>{mode=i;buttons.slice(0,3).forEach(b=>b.setAttribute('aria-pressed',String(b===button)));xrot=.27;yrot=0;dirty=true});
+c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY]};c.onlostpointercapture=()=>drag=null;c.onpointermove=e=>{if(!drag)return;yrot+=(e.clientX-drag[0])*.012;xrot+=(e.clientY-drag[1])*.012;drag=[e.clientX,e.clientY];dirty=true};c.onkeydown=e=>{if(!e.key.startsWith('Arrow'))return;e.preventDefault();xrot+=e.key==='ArrowUp'?-.13:e.key==='ArrowDown'?.13:0;yrot+=e.key==='ArrowLeft'?-.13:e.key==='ArrowRight'?.13:0;dirty=true};requestAnimationFrame(loop);
+</script></html>
