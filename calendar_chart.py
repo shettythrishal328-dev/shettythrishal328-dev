@@ -253,6 +253,38 @@ def skyline(days):
     <text x="39" y="110" font-size="13" font-family="monospace" letter-spacing="1.6" fill="#fff0df">FULL-STACK DEVELOPER  /  INDIA</text>''')
     return panel(846,270,''.join(art))
 
+def skill_tiles(folder):
+    # Cache each icon with its caption so they wrap together on narrow screens.
+    import base64
+    from xml.etree import ElementTree
+    from concurrent.futures import ThreadPoolExecutor
+    folder.mkdir(exist_ok=True)
+    skills=[["py","Python"],["cpp","C++"],["c","C"],["java","Java"],["js","JavaScript"],["ts","TypeScript"],["sql","SQL"],["html","HTML5"],["css","CSS3"],["react","React.js"],["nextjs","Next.js"],["svg","SVG"],["canvas","Canvas"],["nodejs","Node.js"],["express","Express.js"],["django","Django"],["fastapi","FastAPI"],["flask","Flask"],["graphql","GraphQL"],["postgres","PostgreSQL"],["mysql","MySQL"],["mongodb","MongoDB"],["firebase","Firebase"],["git","Git"],["github","GitHub"],["gitlab","GitLab"],["githubactions","GitHub Actions"],["linux","Linux"]]
+    symbols={
+        'sql':'<rect width="40" height="40" rx="9" fill="#155886"/><g fill="none" stroke="#fff" stroke-width="1.8"><ellipse cx="20" cy="11" rx="10" ry="4"/><path d="M10 11V29C10 35 30 35 30 29V11M10 17C10 23 30 23 30 17M10 23C10 29 30 29 30 23"/></g>',
+        'canvas':'<rect width="40" height="40" rx="9" fill="#442f74"/><rect x="7" y="8" width="26" height="24" rx="3" stroke="#fff" stroke-width="1.7" fill="none"/><circle cx="15" cy="16" r="3" fill="#ffcd86"/><path d="M9 28L16 21L20 24L26 16L31 23V30H9Z" fill="#b4a3ff"/>'}
+    def tile(pair):
+        key,label=pair
+        target=folder/(key+'.svg')
+        if target.exists():return
+        icon=symbols.get(key)
+        if not icon:
+            try:
+                with urllib.request.urlopen('https://skillicons.dev/icons?i='+key+'&theme=dark',timeout=12) as res:
+                    data=res.read()
+                if not ElementTree.fromstring(data).tag.endswith('svg'):raise ValueError('Not an SVG')
+                uri=base64.b64encode(data).decode()
+                icon=f'<image width="40" height="40" href="data:image/svg+xml;base64,{uri}"/>'
+            except Exception as err:
+                print('Unavailable skill icon',key,type(err).__name__)
+                return
+        svg=('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="78" viewBox="0 0 100 78">'
+             '<style>text{fill:#24292f}@media(prefers-color-scheme:dark){text{fill:#e6edf3}}</style>'
+             f'<g transform="translate(30 3)">{icon}</g>'
+             f'<text x="50" y="63" text-anchor="middle" font-family="Arial,sans-serif" font-size="12.5">{label}</text></svg>')
+        target.write_text(svg)
+    with ThreadPoolExecutor(max_workers=3) as pool:list(pool.map(tile,skills))
+
 def refresh():
     folder=Path('artwork')
     folder.mkdir(exist_ok=True)
@@ -261,6 +293,7 @@ def refresh():
     days={dt.date.fromisoformat(d['date']):d['contributionCount'] for w in calendar['weeks'] for d in w['contributionDays']}
     if len(days)<360: raise ValueError('Incomplete contribution calendar')
     days=daily_counts(days)
+    skill_tiles(folder/'skills')
     (folder/'afterglow.svg').write_text(skyline(days))
     Path('signal.svg').write_text(render(days,calendar['totalContributions']))
 
